@@ -1,0 +1,33 @@
+<resources>
+    <string name="app_name">Ridgeline</string>
+    <string name="auth_tagline">Off-Track Backcountry Navigation</string>
+    <string name="auth_subtitle">Topographic maps, true-north compass bearing lock, GPS breadcrumb recording, and offline-ready cloud sync.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_feature_topo">Offline-Cached Topo Maps &amp; Contour Grid</string>
+    <string name="auth_feature_compass">True-North Compass, WMM Declination &amp; Clinometer</string>
+    <string name="auth_feature_sync">Cloud-Synced Waypoints &amp; Breadcrumb Tracks</string>
+
+    <string name="nav_map">Topo</string>
+    <string name="nav_compass">Compass</string>
+    <string name="nav_logbook">Logbook</string>
+    <string name="nav_tools">Tools</string>
+
+    <string name="permission_location_title">Enable GPS for Off-Track Navigation</string>
+    <string name="permission_location_body">Ridgeline uses your device GPS to show live terrain position, calculate magnetic declination, and record breadcrumb tracks.</string>
+    <string name="permission_location_grant">Enable GPS</string>
+
+    <string name="action_record">Record</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_finish">Finish</string>
+    <string name="action_drop_waypoint">Drop Waypoint</string>
+    <string name="action_lock_bearing">Lock Bearing</string>
+    <string name="action_clear_bearing">Clear Lock</string>
+    <string name="action_backtrack">Backtrack</string>
+    <string name="action_navigate">Navigate</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_share_gpx">Export GPX</string>
+    <string name="action_sign_out">Sign Out</string>
+</resources>

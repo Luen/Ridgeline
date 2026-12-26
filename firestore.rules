@@ -1,0 +1,145 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidWaypointCategory(cat) {
+      return cat is string && cat in [
+        'CAMP', 'WATER', 'SUMMIT', 'PASS', 'HAZARD', 'TRAILHEAD', 'LANDMARK', 'SHELTER'
+      ];
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidWaypoint(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             isValidWaypointCategory(data.category) &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             data.elevationMeters is number && data.elevationMeters >= -500.0 && data.elevationMeters <= 9000.0 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTrack(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.notes is string && data.notes.size() <= 500 &&
+             data.distanceMeters is number && data.distanceMeters >= 0.0 && data.distanceMeters <= 1000000.0 &&
+             data.elevationGainMeters is number && data.elevationGainMeters >= 0.0 && data.elevationGainMeters <= 50000.0 &&
+             data.elevationLossMeters is number && data.elevationLossMeters >= 0.0 && data.elevationLossMeters <= 50000.0 &&
+             data.minElevationMeters is number && data.minElevationMeters >= -500.0 && data.minElevationMeters <= 9000.0 &&
+             data.maxElevationMeters is number && data.maxElevationMeters >= -500.0 && data.maxElevationMeters <= 9000.0 &&
+             data.durationMillis is int && data.durationMillis >= 0 && data.durationMillis <= 31536000000 &&
+             data.points is list && data.points.size() <= 500 &&
+             (data.points.size() == 0 || data.points[0] is map) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection: /users/{userId}/waypoints/{waypointId} ---
+    match /users/{userId}/waypoints/{waypointId} {
+      allow get: if isOwner(userId) && isValidId(waypointId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(waypointId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'category', 'latitude', 'longitude',
+                         'elevationMeters', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'category', 'latitude', 'longitude',
+                         'elevationMeters', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWaypoint(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(waypointId) &&
+                       isValidWaypoint(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'category', 'latitude', 'longitude',
+                         'elevationMeters', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       (
+                         // Action: Edit waypoint details/position
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'category', 'latitude', 'longitude', 'elevationMeters', 'notes', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(waypointId);
+    }
+
+    // --- Collection: /users/{userId}/tracks/{trackId} ---
+    match /users/{userId}/tracks/{trackId} {
+      allow get: if isOwner(userId) && isValidId(trackId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(trackId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'notes', 'distanceMeters',
+                         'elevationGainMeters', 'elevationLossMeters',
+                         'minElevationMeters', 'maxElevationMeters',
+                         'durationMillis', 'points', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'notes', 'distanceMeters',
+                         'elevationGainMeters', 'elevationLossMeters',
+                         'minElevationMeters', 'maxElevationMeters',
+                         'durationMillis', 'points', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTrack(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(trackId) &&
+                       isValidTrack(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'notes', 'distanceMeters',
+                         'elevationGainMeters', 'elevationLossMeters',
+                         'minElevationMeters', 'maxElevationMeters',
+                         'durationMillis', 'points', 'createdAt', 'updatedAt'
+                       ]) &&
+                       (
+                         // Action: Rename track or update field notes
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'notes', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(trackId);
+    }
+  }
+}
