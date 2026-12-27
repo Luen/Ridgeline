@@ -15,7 +15,10 @@
 .cxx
 local.properties
 .env
-debug.keystore
-.android-preview/
+
+# Signing keys and Firebase config: never commit these
+*.jks
+*.keystore
+google-services.json
 *-debug.log
 

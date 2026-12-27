@@ -30,4 +30,12 @@
     <string name="action_delete">Delete</string>
     <string name="action_share_gpx">Export GPX</string>
     <string name="action_sign_out">Sign Out</string>
+
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_url" translatable="false">https://github.com/Luen/Ridgeline/blob/main/PRIVACY.md</string>
+    <string name="delete_account">Delete account</string>
+    <string name="delete_account_in_progress">Deleting…</string>
+    <string name="delete_account_title">Delete your account?</string>
+    <string name="delete_account_body">This permanently deletes your Ridgeline account and every waypoint and track saved to it. It cannot be undone. Export any tracks you want to keep first. Google will ask you to confirm your account.</string>
+    <string name="position_no_fix">Waiting for GPS. These coordinates are a placeholder, not your position.</string>
 </resources>

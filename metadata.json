@@ -1,6 +1,0 @@
-{
-  "name": "Ridgeline",
-  "description": "Off-track backcountry hiking navigation with topographic radar, compass bearing lock, GPS track recording, and cloud-synced waypoints.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
