@@ -9,6 +9,7 @@
   ```
 - [ ] Add the upload key's SHA-1 and SHA-256 to Firebase. After the first upload, also add the **Play app signing key's** fingerprints from Play Console. Without them, Google sign-in fails in copies installed from Google Play.
 - [ ] Make this repository public, or host `PRIVACY.md` elsewhere and update `privacy_policy_url` in `strings.xml`. The in-app link returns a 404 error until then.
+- [ ] Check that the publisher named in `PRIVACY.md` matches your Play developer name.
 - [ ] Set a public developer contact email in Play Console. The privacy policy sends deletion requests there.
 - [ ] Finish Android developer verification and register the package name.
 - [ ] If this is a personal developer account created after 13 November 2023, run a closed test with at least 12 testers for 14 days in a row.
