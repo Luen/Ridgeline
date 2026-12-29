@@ -27,7 +27,7 @@ export KEY_PASSWORD="$STORE_PASSWORD"
 
 The bundle is written to `app/build/outputs/bundle/release/app-release.aab`. If `KEYSTORE_PATH` is not set, it is unsigned and Google Play will reject it. Set `KEY_ALIAS` if your alias is not `upload`.
 
-Before uploading, install the release build on a phone and test sign-in, saving a waypoint, restarting the app, and deleting a test account.
+Before uploading, install the release build on a phone and test sign-in, saving a waypoint, recording a track with the screen off, restarting the app, and deleting a test account.
 
 ## Store listing
 
@@ -42,7 +42,7 @@ Before uploading, install the release build on a phone and test sign-in, saving 
 > • Topographic maps from OpenTopoMap and USGS, plus OpenStreetMap
 > • Save a map area before you lose signal (OpenTopoMap and USGS layers)
 > • True-north or magnetic compass with bearing lock
-> • Record GPS tracks with distance and elevation while the app is open
+> • Record GPS tracks with distance and elevation, even with the screen off
 > • Save waypoints for camps, water, passes and hazards
 > • Plan routes and estimate walking time by terrain
 > • Coordinates in decimal degrees, DMS, UTM and MGRS
@@ -76,6 +76,10 @@ Data is encrypted in transit, and users can ask for it to be deleted. Consider w
 
 **Precise location declaration:** from 27 January 2027, apps that target API 37 must justify `ACCESS_FINE_LOCATION` ([Google's notice](https://support.google.com/googleplay/android-developer/answer/16909972)). Suggested reason:
 
-> Ridgeline is a navigation app. It shows the user's live position on a topographic map and records GPS tracks continuously while in use. Approximate location is not accurate enough to navigate off-track, and a one-time location button cannot support continuous position updates or track recording. Location is used only in the foreground.
+> Ridgeline is a navigation app. It shows the user's live position on a topographic map and records GPS tracks continuously while in use. Approximate location is not accurate enough to navigate off-track, and a one-time location button cannot support continuous position updates or track recording. Location is used only while the app is open or while the user is recording a track, which shows a notification.
+
+**Foreground service declaration:** the app uses the `location` type. Play Console asks for a description and a video link. Record a short video that starts a recording, leaves the app, shows the notification, and returns to the app. Suggested description:
+
+> The user taps Record Track to record their hike. The service keeps GPS running while the screen is off or another app is open, so the track has no gaps. A notification shows throughout, and the service stops when the user saves or discards the track. If it were interrupted, part of the hike would be missing.
 
 **Ads:** none. **Content rating** and **target audience:** answer the questionnaires for your account.

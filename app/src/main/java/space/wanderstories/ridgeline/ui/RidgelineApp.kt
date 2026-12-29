@@ -1,6 +1,7 @@
 package space.wanderstories.ridgeline.ui
 
 import android.Manifest
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,17 +49,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import space.wanderstories.ridgeline.R
 import space.wanderstories.ridgeline.auth.AuthScreen
+import space.wanderstories.ridgeline.auth.findActivity
 import space.wanderstories.ridgeline.auth.reauthenticateWithGoogle
 import space.wanderstories.ridgeline.auth.signOutFromGoogle
 import space.wanderstories.ridgeline.data.NavigationRepository
 import space.wanderstories.ridgeline.data.PreferencesRepository
 import space.wanderstories.ridgeline.domain.TopoTileManager
+import space.wanderstories.ridgeline.recording.RecordingService
 import space.wanderstories.ridgeline.sensors.BackcountrySensorManager
 import space.wanderstories.ridgeline.ui.compass.CompassScreen
 import space.wanderstories.ridgeline.ui.logbook.LogbookScreen
@@ -137,11 +141,18 @@ private fun AuthenticatedNavigationShell(
                     preferences = preferences,
                     tileManager = TopoTileManager(app),
                     sensorManager = BackcountrySensorManager(app),
-                    currentUserId = currentUserId
+                    currentUserId = currentUserId,
+                    startRecordingService = { isPaused -> RecordingService.start(app, isPaused) },
+                    stopRecordingService = { RecordingService.stop(app) }
                 )
             }
         }
     )
+
+    LifecycleStartEffect(viewModel) {
+        viewModel.onScreenVisible()
+        onStopOrDispose { viewModel.onScreenHidden() }
+    }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -173,6 +184,15 @@ private fun AuthenticatedNavigationShell(
         currentTabName = RidgelineTab.MAP.name
     }
 
+    // Before Android 12, Back would close the activity and lose the recording.
+    val recording by viewModel.recording.collectAsStateWithLifecycle()
+    BackHandler(
+        enabled = Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
+            currentTab == RidgelineTab.MAP && recording.isRecording
+    ) {
+        context.findActivity()?.moveTaskToBack(true)
+    }
+
     val snackbarHostState = remember { SnackbarHostState() }
     val bannerMessage by viewModel.bannerMessage.collectAsStateWithLifecycle()
     LaunchedEffect(bannerMessage) {
@@ -192,10 +212,14 @@ private fun AuthenticatedNavigationShell(
     }
 
     val handleSignOut: () -> Unit = {
-        signOutFromGoogle(
-            credentialManager = credentialManager,
-            scope = scope
-        )
+        if (recording.isRecording) {
+            viewModel.showBanner("Finish or discard your recording before signing out")
+        } else {
+            signOutFromGoogle(
+                credentialManager = credentialManager,
+                scope = scope
+            )
+        }
     }
 
     val handleDeleteAccount: () -> Unit = {

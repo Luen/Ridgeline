@@ -1,5 +1,9 @@
 package space.wanderstories.ridgeline.ui.map
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -81,6 +85,23 @@ fun TopoMapScreen(
     val waypointsUi by viewModel.waypointsState.collectAsStateWithLifecycle()
     val cacheProgress by viewModel.cacheProgress.collectAsStateWithLifecycle()
     val hasLocationPerm by viewModel.hasLocationPermission.collectAsStateWithLifecycle()
+
+    // Recording works without this permission, but its notification would be hidden.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) viewModel.refreshRecordingNotification()
+    }
+    val onStartRecording: () -> Unit = {
+        if (hasLocationPerm) {
+            viewModel.startTrackRecording()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        } else {
+            onRequestLocationPermission()
+        }
+    }
 
     val waypoints = (waypointsUi as? UiState.Success)?.data ?: emptyList()
 
@@ -496,7 +517,7 @@ fun TopoMapScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Button(
-                        onClick = { viewModel.startTrackRecording() },
+                        onClick = onStartRecording,
                         shape = MaterialTheme.shapes.large,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -571,7 +592,11 @@ fun TopoMapScreen(
                                         )
                                 )
                                 Text(
-                                    text = if (recording.isPaused) "PAUSED" else "REC",
+                                    text = when {
+                                        recording.isSaving -> "SAVING"
+                                        recording.isPaused -> "PAUSED"
+                                        else -> "REC"
+                                    },
                                     style = TelemetrySmallStyle,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -598,6 +623,7 @@ fun TopoMapScreen(
                         ) {
                             Button(
                                 onClick = { viewModel.togglePauseRecording() },
+                                enabled = !recording.isSaving,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     contentColor = MaterialTheme.colorScheme.onSurface
@@ -639,6 +665,7 @@ fun TopoMapScreen(
 
                             Button(
                                 onClick = { showSaveTrackDialog = true },
+                                enabled = !recording.isSaving,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary

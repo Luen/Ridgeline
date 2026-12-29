@@ -1,6 +1,6 @@
 # Ridgeline privacy policy
 
-Last updated: 27 December 2026
+Last updated: 28 December 2026
 
 Ridgeline is an open-source Android app for backcountry navigation, published by Luen Warneke. This policy covers what the app collects, why, and how to delete it.
 
@@ -10,8 +10,10 @@ Ridgeline is an open-source Android app for backcountry navigation, published by
 |---|---|---|
 | Google account details: name, email address, profile photo link and a user ID | To sign you in and keep your data separate from other people's | Firebase Authentication (Google) |
 | Waypoints and tracks you save: names, notes, coordinates, elevations and times | To show them in your logbook and sync them to your devices | Cloud Firestore (Google), with a copy on your device |
-| Your precise location while the app is running | To show your position, work out magnetic declination and record tracks | On your device only, unless you save it in a waypoint or track |
+| Your precise location while the app is open, and while you are recording a track, even if the screen is off or you are using another app | To show your position, work out magnetic declination and record tracks | On your device only, unless you save it in a waypoint or track |
 | App settings and downloaded map tiles | To remember your preferences and show maps without signal | On your device only |
+
+A notification shows while a track is being recorded. Ridgeline does not use your location in the background at any other time.
 
 Compass, motion and barometer readings are used on your device and are not sent to us. Ridgeline has no advertising and no analytics, and we do not sell your data.
 

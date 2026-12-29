@@ -8,6 +8,7 @@ import space.wanderstories.ridgeline.data.MapLayerType
 import space.wanderstories.ridgeline.data.NavigationRepository
 import space.wanderstories.ridgeline.data.PreferencesRepository
 import space.wanderstories.ridgeline.data.RecordedTrack
+import space.wanderstories.ridgeline.data.SyncState
 import space.wanderstories.ridgeline.data.TrackPoint
 import space.wanderstories.ridgeline.data.UiState
 import space.wanderstories.ridgeline.data.Waypoint
@@ -39,6 +40,7 @@ import java.io.InputStream
 data class RecordingSessionState(
     val isRecording: Boolean = false,
     val isPaused: Boolean = false,
+    val isSaving: Boolean = false,
     val points: List<TrackPoint> = emptyList(),
     val distanceMeters: Double = 0.0,
     val elevationGainMeters: Double = 0.0,
@@ -78,7 +80,9 @@ class RidgelineViewModel(
     private val preferences: PreferencesRepository,
     val tileManager: TopoTileManager,
     private val sensorManager: BackcountrySensorManager,
-    val currentUserId: String
+    val currentUserId: String,
+    private val startRecordingService: (isPaused: Boolean) -> Unit,
+    private val stopRecordingService: () -> Unit
 ) : ViewModel() {
 
     val location: StateFlow<LocationTelemetry> = sensorManager.location
@@ -145,7 +149,6 @@ class RidgelineViewModel(
     private var lastTickMillis: Long = 0L
 
     init {
-        sensorManager.startSensors()
         if (sensorManager.hasLocationPermission()) {
             sensorManager.startLocationUpdates()
         }
@@ -179,6 +182,11 @@ class RidgelineViewModel(
             sensorManager.startLocationUpdates()
         }
     }
+
+    /** The compass and barometer are only needed on screen. Location keeps running for recording. */
+    fun onScreenVisible() = sensorManager.startSensors()
+
+    fun onScreenHidden() = sensorManager.stopSensors()
 
     fun clearBanner() {
         _bannerMessage.value = null
@@ -383,14 +391,14 @@ class RidgelineViewModel(
                 durationMillis = 0L,
                 rawPoints = parsed.points
             )
-            res.onSuccess {
+            res.onSuccess { sync ->
                 _navOverlay.update {
                     it.copy(
                         isPlanningRoute = false,
                         plannedRoutePoints = emptyList()
                     )
                 }
-                showBanner("Route \"${parsed.name}\" saved to Logbook")
+                showBanner("Route \"${parsed.name}\" saved to Logbook" + sync.note())
             }.onFailure { err ->
                 showBanner("Could not save route: ${err.localizedMessage ?: "Error"}")
             }
@@ -433,9 +441,9 @@ class RidgelineViewModel(
                 elevationMeters = loc.altitudeMeters,
                 notes = noteWithOrigin
             )
-            res.onSuccess {
+            res.onSuccess { sync ->
                 centerMapOn(targetLat, targetLon, 14.0)
-                showBanner("Projected \"${name.ifBlank { "Projected Pin" }}\" saved")
+                showBanner("Projected \"${name.ifBlank { "Projected Pin" }}\" saved" + sync.note())
             }.onFailure { err ->
                 showBanner("Projection failed: ${err.localizedMessage ?: "Error"}")
             }
@@ -465,6 +473,7 @@ class RidgelineViewModel(
 
             var savedTracks = 0
             var savedWaypoints = 0
+            var isQueued = false
             var focusLat: Double? = null
             var focusLon: Double? = null
 
@@ -485,6 +494,7 @@ class RidgelineViewModel(
                     rawPoints = trk.points
                 )
                 if (res.isSuccess) savedTracks++
+                if (res.getOrNull() == SyncState.QUEUED) isQueued = true
             }
 
             for (wpt in bundle.waypoints) {
@@ -501,6 +511,7 @@ class RidgelineViewModel(
                     notes = wpt.notes
                 )
                 if (res.isSuccess) savedWaypoints++
+                if (res.getOrNull() == SyncState.QUEUED) isQueued = true
             }
 
             if (focusLat != null && focusLon != null) {
@@ -512,7 +523,10 @@ class RidgelineViewModel(
                 if (savedWaypoints > 0) add("$savedWaypoints waypoint${if (savedWaypoints == 1) "" else "s"}")
             }.joinToString(" & ")
 
-            showBanner(if (summary.isNotEmpty()) "Imported $summary" else "GPX import failed to save")
+            val sync = if (isQueued) SyncState.QUEUED else SyncState.SYNCED
+            showBanner(
+                if (summary.isNotEmpty()) "Imported $summary" + sync.note() else "GPX import failed to save"
+            )
         }
     }
 
@@ -522,6 +536,10 @@ class RidgelineViewModel(
 
     // --- Live GPS Track Recording ---
     fun startTrackRecording() {
+        if (!sensorManager.hasLocationPermission()) {
+            showBanner("Allow location access to record a track")
+            return
+        }
         val loc = location.value
         val seedPoints = if (loc.hasGpsFix) {
             listOf(
@@ -543,12 +561,16 @@ class RidgelineViewModel(
             maxElevationMeters = loc.altitudeMeters
         )
         startElapsedTimer()
-        showBanner("Track recording started")
+        if (updateRecordingService(isPaused = false)) {
+            showBanner("Track recording started")
+        } else {
+            showBanner("Recording started. Keep Ridgeline open: it can't record in the background")
+        }
     }
 
     fun togglePauseRecording() {
         val cur = _recording.value
-        if (!cur.isRecording) return
+        if (!cur.isRecording || cur.isSaving) return
         if (cur.isPaused) {
             _recording.update { it.copy(isPaused = false) }
             startElapsedTimer()
@@ -556,30 +578,41 @@ class RidgelineViewModel(
             timerJob?.cancel()
             _recording.update { it.copy(isPaused = true) }
         }
+        updateRecordingService(isPaused = !cur.isPaused)
+    }
+
+    /** Android hides a notification posted before permission was granted, so post it again. */
+    fun refreshRecordingNotification() {
+        val cur = _recording.value
+        if (cur.isRecording) updateRecordingService(isPaused = cur.isPaused)
+    }
+
+    private fun updateRecordingService(isPaused: Boolean): Boolean =
+        runCatching { startRecordingService(isPaused) }
+            .onFailure { Log.w(TAG, "Recording service unavailable: ${it.javaClass.simpleName}") }
+            .isSuccess
+
+    private fun endRecording() {
+        timerJob?.cancel()
+        _recording.value = RecordingSessionState()
+        stopRecordingService()
     }
 
     fun discardRecording() {
-        timerJob?.cancel()
-        _recording.value = RecordingSessionState()
+        if (_recording.value.isSaving) return
+        endRecording()
         showBanner("Recording discarded")
     }
 
     fun saveRecording(name: String, notes: String) {
         val session = _recording.value
-        val loc = location.value
-        val pointsToSave = if (session.points.isNotEmpty()) {
-            session.points
-        } else {
-            listOf(
-                TrackPoint(
-                    lat = loc.latitude,
-                    lon = loc.longitude,
-                    ele = loc.altitudeMeters,
-                    timestampMs = System.currentTimeMillis()
-                )
-            )
+        if (!session.isRecording || session.isSaving) return
+        if (session.points.isEmpty()) {
+            showBanner("No GPS position recorded yet, so there is nothing to save")
+            return
         }
         timerJob?.cancel()
+        _recording.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val result = repository.saveRecordedTrack(
                 name = name.ifBlank { "Backcountry Track" },
@@ -590,12 +623,17 @@ class RidgelineViewModel(
                 minElevationMeters = session.minElevationMeters,
                 maxElevationMeters = session.maxElevationMeters,
                 durationMillis = session.elapsedMillis,
-                rawPoints = pointsToSave
+                rawPoints = session.points
             )
-            result.onSuccess {
-                _recording.value = RecordingSessionState()
-                showBanner("Track saved & synced")
+            result.onSuccess { sync ->
+                endRecording()
+                showBanner(
+                    if (sync == SyncState.SYNCED) "Track saved & synced"
+                    else "Track saved on this phone. It will sync when you're online"
+                )
             }.onFailure { err ->
+                _recording.update { it.copy(isSaving = false) }
+                if (!_recording.value.isPaused) startElapsedTimer()
                 showBanner("Save failed: ${err.localizedMessage ?: "Check connection"}")
             }
         }
@@ -623,7 +661,7 @@ class RidgelineViewModel(
 
     private fun appendRecordingPointIfActive(loc: LocationTelemetry) {
         val state = _recording.value
-        if (!state.isRecording || state.isPaused) return
+        if (!state.isRecording || state.isPaused || state.isSaving) return
         // Reject very noisy fixes if we already have points
         if (loc.accuracyMeters > 35f && state.points.isNotEmpty()) return
 
@@ -683,8 +721,8 @@ class RidgelineViewModel(
                 elevationMeters = elevationMeters,
                 notes = notes
             )
-            res.onSuccess {
-                showBanner("Waypoint \"$name\" saved")
+            res.onSuccess { sync ->
+                showBanner("Waypoint \"$name\" saved" + sync.note())
             }.onFailure { err ->
                 showBanner("Failed to save waypoint: ${err.localizedMessage ?: "Error"}")
             }
@@ -710,8 +748,8 @@ class RidgelineViewModel(
                 elevationMeters = elevationMeters,
                 notes = notes
             )
-            res.onSuccess {
-                showBanner("Waypoint updated")
+            res.onSuccess { sync ->
+                showBanner("Waypoint updated" + sync.note())
             }.onFailure { err ->
                 showBanner("Update failed: ${err.localizedMessage ?: "Error"}")
             }
@@ -724,7 +762,7 @@ class RidgelineViewModel(
                 clearActiveWaypoint()
             }
             val res = repository.deleteWaypoint(waypointId)
-            res.onSuccess { showBanner("Waypoint removed") }
+            res.onSuccess { sync -> showBanner("Waypoint removed" + sync.note()) }
                 .onFailure { err -> showBanner("Delete failed: ${err.localizedMessage ?: "Error"}") }
         }
     }
@@ -732,7 +770,7 @@ class RidgelineViewModel(
     fun updateTrackMetadata(trackId: String, name: String, notes: String) {
         viewModelScope.launch {
             val res = repository.updateTrackMetadata(trackId, name, notes)
-            res.onSuccess { showBanner("Track updated") }
+            res.onSuccess { sync -> showBanner("Track updated" + sync.note()) }
                 .onFailure { err -> showBanner("Update failed: ${err.localizedMessage ?: "Error"}") }
         }
     }
@@ -743,7 +781,7 @@ class RidgelineViewModel(
                 showTrackOnMap(null)
             }
             val res = repository.deleteTrack(trackId)
-            res.onSuccess { showBanner("Track deleted") }
+            res.onSuccess { sync -> showBanner("Track deleted" + sync.note()) }
                 .onFailure { err -> showBanner("Delete failed: ${err.localizedMessage ?: "Error"}") }
         }
     }
@@ -844,8 +882,12 @@ class RidgelineViewModel(
     override fun onCleared() {
         super.onCleared()
         timerJob?.cancel()
+        stopRecordingService()
         sensorManager.stopAll()
     }
+
+    private fun SyncState.note(): String =
+        if (this == SyncState.QUEUED) ". It will sync when you're online" else ""
 
     private companion object {
         const val TAG = "RidgelineVM"

@@ -160,11 +160,14 @@ class BackcountrySensorManager(context: Context) : SensorEventListener {
         }
     }
 
+    fun stopSensors() {
+        if (!sensorsStarted) return
+        sensorManager.unregisterListener(this)
+        sensorsStarted = false
+    }
+
     fun stopAll() {
-        if (sensorsStarted) {
-            sensorManager.unregisterListener(this)
-            sensorsStarted = false
-        }
+        stopSensors()
         if (locationStarted) {
             runCatching { fusedClient.removeLocationUpdates(locationCallback) }
             locationStarted = false

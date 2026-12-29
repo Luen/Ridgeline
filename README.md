@@ -27,7 +27,7 @@ See [docs/play-store/RELEASING.md](docs/play-store/RELEASING.md) for signing, th
 
 ## Known limitations
 
-- Track recording is only reliable while the app is open. There is no background location service.
+- A recording continues with the screen off or another app open, but it is lost if you close Ridgeline from the recent apps list or Android ends the app.
 - OpenStreetMap's standard layer can't be downloaded for offline use, because its [tile policy](https://operations.osmfoundation.org/policies/tiles/) prohibits it.
 
 ## Licence

@@ -16,6 +16,11 @@
     <string name="permission_location_body">Ridgeline uses your device GPS to show live terrain position, calculate magnetic declination, and record breadcrumb tracks.</string>
     <string name="permission_location_grant">Enable GPS</string>
 
+    <string name="recording_channel_name">Track recording</string>
+    <string name="recording_title">Recording your track</string>
+    <string name="recording_paused_title">Recording paused</string>
+    <string name="recording_text">Tap to return to Ridgeline. Closing the app loses the recording.</string>
+
     <string name="action_record">Record</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>

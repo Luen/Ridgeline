@@ -15,6 +15,7 @@ Read [README.md](README.md) for setup and [RELEASING.md](docs/play-store/RELEASI
 - **Keep the map credits and the tile User-Agent.** The tile providers require them.
 - **Keep offline downloads off for OpenStreetMap.** Its tile policy prohibits them. See `MapLayerType.allowsOfflineDownload`.
 - **Keep Copy and Share SOS disabled until `hasGpsFix` is true.** They once shared placeholder coordinates.
+- **Don't `.await()` a Firestore write directly.** Offline it never finishes. Use `WriteTracker`, which reports whether the write synced or is queued.
 - **Don't log emails, user IDs or document paths.** Use `handleFirestoreError`.
 - **Get the owner's approval** before merging, publishing, deploying Firestore rules or deleting live data. The Firebase project is shared with another app, so deleting a user there can affect that app too.
 
@@ -30,6 +31,7 @@ Source is in `app/src/main/java/space/wanderstories/ridgeline/`.
 | `auth/GoogleAuthHelper.kt` | Google sign-in, sign-out and reauthentication |
 | `data/NavigationRepository.kt` | All Firestore reads and writes, and account deletion |
 | `data/Models.kt` | Data classes and map layers |
+| `recording/RecordingService.kt` | Keeps GPS running while recording off screen. It holds no track data; that is in the view model |
 | `domain/` | Coordinates and GPX export (`GeoMath`), GPX import (`GpxParser`), map tiles (`TopoTileManager`) |
 | `sensors/BackcountrySensorManager.kt` | GPS, compass and barometer |
 | `firestore.rules` | Database access rules |
@@ -46,7 +48,7 @@ You need JDK 21, the Android SDK for API 37, and `app/google-services.json`. The
 ```
 
 - Unit tests run on API 36, pinned in `robolectric.properties`, because Robolectric did not support API 37 when this was set up.
-- Test coverage is thin: mostly `GeoMathTest`. Don't take passing tests as proof that a feature works.
+- Test coverage is thin: coordinates, offline writes and the recording service. Don't take passing tests as proof that a feature works.
 - `firestore.test.js` tests the database rules, but the repository has no `package.json`. You need Node, `@firebase/rules-unit-testing` and the Firestore emulator on port 8085.
 - Run one Gradle build at a time. A clean build can take many minutes.
 
@@ -66,6 +68,8 @@ Without `KEYSTORE_PATH`, `assembleRelease` and `bundleRelease` succeed but produ
 - Find buttons with `adb shell uiautomator dump`, not fixed coordinates. The dump sometimes fails while the screen is changing, so retry it.
 - Note what is in the Logbook before you start, and delete only the test data you added.
 - To see whether GPS is really on, look for the app under `gps provider` in `adb shell dumpsys location`. The recording timer is not evidence.
+- The app only asks for a new position after 1.5 m of movement, so a phone on a desk records one point. Checking that points arrive needs a walk.
+- After `adb shell am force-stop`, wait a few seconds before opening the app. Reopening it at once can leave it without GPS.
 - If you turn off Wi-Fi or mobile data for an offline test, turn it back on, even if the test fails.
 - Deleting an account is permanent. Use a test account, and get approval first.
 
@@ -73,22 +77,22 @@ Without `KEYSTORE_PATH`, `assembleRelease` and `bundleRelease` succeed but produ
 
 Seen on a Pixel 11 Pro with the 1.0 release build, December 2026:
 
-1. **Recording stops getting GPS when the app leaves the screen.** Android turns GPS off at once, but the timer keeps counting, so the track has a silent gap. A fix probably needs a foreground service of type `location`, with its permissions, notification and Play Console declaration. The listing text and privacy policy would need updating too.
-2. **Saving a track offline looks like it failed.** The track is stored and syncs later, but the screen stays on REC with a frozen clock until the phone reconnects, so saving again could create a duplicate. The cause is `.await()` on Firestore writes, which waits for the server. Other writes use the same pattern.
-3. **GPX export shares plain text**, not a `.gpx` file. The content is valid.
-4. **Google's account chooser opens straight after an account is deleted.** Choosing an account creates a new, empty one.
-5. **The offline tile count can be out of date.** It showed 0 while tiles were stored, which also disables the Clear button.
+1. **GPX export shares plain text**, not a `.gpx` file. The content is valid.
+2. **Google's account chooser opens straight after an account is deleted.** Choosing an account creates a new, empty one.
+3. **The offline tile count can be out of date.** It showed 0 while tiles were stored, which also disables the Clear button.
 
 Found by reading the code, not reproduced:
 
 - Offline maps are in `cacheDir`, which Android can clear when storage is low.
-- A recording in progress is only held in memory, so it is lost if Android closes the app.
+- A recording in progress is only held in memory, so it is lost if Android ends the app or someone closes it from the recent apps list.
 - Signing out and back in within a few seconds may leave an error in the Logbook until the app restarts.
 
 ## What has been tested
 
 On the same phone and build: sign-in, all three online map layers, saving and deleting waypoints, offline USGS maps, recording (start, pause, resume, save), GPX import, the exported GPX content, and account deletion.
 
-**Not tested:** recording while actually moving, recording with the screen locked, deleting an account that has saved tracks, and any other phone or Android version.
+After the recording fixes, on the same phone: GPS stays requested during a recording with another app open and with the screen locked, and stops when the recording ends. The recording notification, pausing, resuming, discarding and saving online work. A track saved offline survives an app restart and syncs once.
+
+**Not tested:** recording while actually moving, deleting an account that has saved tracks, and any other phone or Android version.
 
 Update this file when you fix a problem or test something new.

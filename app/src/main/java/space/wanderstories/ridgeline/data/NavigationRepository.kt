@@ -30,6 +30,8 @@ class NavigationRepository(
         )
     )
 
+    private val writes = WriteTracker()
+
     private fun requireUserId(): String {
         return auth.currentUser?.uid
             ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
@@ -94,7 +96,7 @@ class NavigationRepository(
         longitude: Double,
         elevationMeters: Double,
         notes: String
-    ): Result<String> {
+    ): Result<SyncState> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/waypoints"
         return try {
             val uid = requireUserId()
@@ -118,8 +120,9 @@ class NavigationRepository(
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
-            docRef.set(payload).await()
-            Result.success(docRef.id)
+            Result.success(
+                writes.await(docRef.set(payload)) { handleFirestoreError(it, OperationType.CREATE, docPath) }
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -136,7 +139,7 @@ class NavigationRepository(
         longitude: Double,
         elevationMeters: Double,
         notes: String
-    ): Result<Unit> {
+    ): Result<SyncState> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/waypoints/$waypointId"
         return try {
             val uid = requireUserId()
@@ -151,7 +154,7 @@ class NavigationRepository(
             val docRef = db.collection("users").document(uid)
                 .collection("waypoints").document(waypointId)
             docPath = docRef.path
-            docRef.update(
+            val update = docRef.update(
                 mapOf(
                     "name" to cleanName,
                     "category" to category.name,
@@ -161,8 +164,10 @@ class NavigationRepository(
                     "notes" to cleanNotes,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
-            ).await()
-            Result.success(Unit)
+            )
+            Result.success(
+                writes.await(update) { handleFirestoreError(it, OperationType.UPDATE, docPath) }
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -171,7 +176,7 @@ class NavigationRepository(
         }
     }
 
-    suspend fun deleteWaypoint(waypointId: String): Result<Unit> {
+    suspend fun deleteWaypoint(waypointId: String): Result<SyncState> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/waypoints/$waypointId"
         return try {
             val uid = requireUserId()
@@ -179,8 +184,9 @@ class NavigationRepository(
             val docRef = db.collection("users").document(uid)
                 .collection("waypoints").document(waypointId)
             docPath = docRef.path
-            docRef.delete().await()
-            Result.success(Unit)
+            Result.success(
+                writes.await(docRef.delete()) { handleFirestoreError(it, OperationType.DELETE, docPath) }
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -199,7 +205,7 @@ class NavigationRepository(
         maxElevationMeters: Double,
         durationMillis: Long,
         rawPoints: List<TrackPoint>
-    ): Result<String> {
+    ): Result<SyncState> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/tracks"
         return try {
             val uid = requireUserId()
@@ -225,8 +231,9 @@ class NavigationRepository(
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
-            docRef.set(payload).await()
-            Result.success(docRef.id)
+            Result.success(
+                writes.await(docRef.set(payload)) { handleFirestoreError(it, OperationType.CREATE, docPath) }
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -239,7 +246,7 @@ class NavigationRepository(
         trackId: String,
         name: String,
         notes: String
-    ): Result<Unit> {
+    ): Result<SyncState> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/tracks/$trackId"
         return try {
             val uid = requireUserId()
@@ -251,14 +258,16 @@ class NavigationRepository(
             val docRef = db.collection("users").document(uid)
                 .collection("tracks").document(trackId)
             docPath = docRef.path
-            docRef.update(
+            val update = docRef.update(
                 mapOf(
                     "name" to cleanName,
                     "notes" to cleanNotes,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
-            ).await()
-            Result.success(Unit)
+            )
+            Result.success(
+                writes.await(update) { handleFirestoreError(it, OperationType.UPDATE, docPath) }
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -267,7 +276,7 @@ class NavigationRepository(
         }
     }
 
-    suspend fun deleteTrack(trackId: String): Result<Unit> {
+    suspend fun deleteTrack(trackId: String): Result<SyncState> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/tracks/$trackId"
         return try {
             val uid = requireUserId()
@@ -275,8 +284,9 @@ class NavigationRepository(
             val docRef = db.collection("users").document(uid)
                 .collection("tracks").document(trackId)
             docPath = docRef.path
-            docRef.delete().await()
-            Result.success(Unit)
+            Result.success(
+                writes.await(docRef.delete()) { handleFirestoreError(it, OperationType.DELETE, docPath) }
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
