@@ -59,7 +59,7 @@ You need JDK 21, the Android SDK for API 37, and `app/google-services.json`. The
 
 Without `KEYSTORE_PATH`, `assembleRelease` and `bundleRelease` succeed but produce **unsigned** files. Signing variables must be set in the same terminal session that runs Gradle. The owner holds the upload key and its password, and has a private script outside this repository that signs builds; never ask for the password in chat.
 
-Version 1 (1.0) has been uploaded to Google Play, so raise `versionCode` before the next upload. See the release guide for the current status.
+Version 2 (1.1) has been uploaded to Google Play, so raise `versionCode` before the next upload. See the release guide for the current status.
 
 ## Testing on a phone
 

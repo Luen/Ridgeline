@@ -2,7 +2,7 @@
 
 Last updated: 30 December 2026
 
-Ridgeline is an open-source Android app for backcountry navigation, published by Luen Warneke. This policy covers what the app collects, why, and how to delete it.
+Ridgeline is an open-source Android app for backcountry navigation, published by Luen Warneke, whose Google Play developer name is Wanderstories. This policy covers what the app collects, why, and how to delete it.
 
 ## Using Ridgeline without an account
 
