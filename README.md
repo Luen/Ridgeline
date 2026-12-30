@@ -25,6 +25,10 @@ You need JDK 21 and the Android SDK for API 37.
 
 See [docs/play-store/RELEASING.md](docs/play-store/RELEASING.md) for signing, the Google Play listing and the Play Console forms.
 
+## Bugs and ideas
+
+Email [ridgeline@luenwarneke.com](mailto:ridgeline@luenwarneke.com) or [open an issue](https://github.com/Luen/Ridgeline/issues/new). Issues are public, so leave out your location and other personal details. The app has both options at the bottom of the Tools tab, next to its version number.
+
 ## Known limitations
 
 - A recording continues with the screen off or another app open, but it is lost if you close Ridgeline from the recent apps list or Android ends the app.

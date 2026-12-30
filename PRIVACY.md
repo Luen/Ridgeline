@@ -27,6 +27,7 @@ If Android backup is turned on, Android may include Ridgeline's on-device data i
 
 - **Google** provides sign-in, account storage and data sync. See the [Firebase privacy information](https://firebase.google.com/support/privacy).
 - **Map providers** receive your IP address and the map area being viewed when a tile is downloaded: [OpenTopoMap](https://opentopomap.org/about), [OpenStreetMap](https://osmfoundation.org/wiki/Privacy_Policy) or the [US Geological Survey](https://www.usgs.gov/privacy-policies), depending on the layer you choose. They do not receive your name, email or saved data.
+- **Us, if you email us.** We receive your email address and what you write. The app adds its version, your Android version and your phone model to the draft, and you can delete them. Issues you post on GitHub are public.
 - **Apps you share with** receive your coordinates or tracks when you use a share or export button.
 
 Data is encrypted in transit. Access rules restrict each account to its own waypoints and tracks.

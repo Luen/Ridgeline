@@ -1,6 +1,6 @@
 # Releasing on Google Play
 
-**Status, 30 December 2026:** version 2 (1.1) is on the internal testing track only. It is not public, and Google has not reviewed it. Content rating, trader status, the store listing and the closed test are still to do.
+**Status, 30 December 2026:** version 3 (1.1.1) is on the internal testing track only. It is not public, and Google has not reviewed it. The store listing screenshots and the closed test are still to do.
 
 ## Before the first release
 
@@ -18,7 +18,7 @@
 
 ## Build the bundle
 
-Increase `versionCode` in `app/build.gradle.kts` for every upload, because Google Play rejects a number it has already received. The next upload needs at least 3. Then:
+Increase `versionCode` in `app/build.gradle.kts` for every upload, because Google Play rejects a number it has already received. The next upload needs at least 4. Then:
 
 ```bash
 export KEYSTORE_PATH="$HOME/ridgeline-upload.jks"
@@ -100,4 +100,4 @@ Data is encrypted in transit, and users can ask for it to be deleted. The profil
 
 > The user taps Record Track to record their hike. The service keeps GPS running while the screen is off or another app is open, so the track has no gaps. A notification shows throughout, and the service stops when the user saves or discards the track. If it were interrupted, part of the hike would be missing.
 
-**Ads:** none. **Content rating** and **target audience:** 18 and over is saved; the content rating questionnaire is still to do.
+**Ads:** none. **Content rating** and **target audience:** 18 and over. The content rating came out as the lowest age rating in every region, with "Shares location". **Trader status:** does not apply to this app.

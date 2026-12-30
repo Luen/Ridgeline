@@ -59,7 +59,7 @@ You need JDK 21, the Android SDK for API 37, and `app/google-services.json`. The
 
 Without `KEYSTORE_PATH`, `assembleRelease` and `bundleRelease` succeed but produce **unsigned** files. Signing variables must be set in the same terminal session that runs Gradle. The owner holds the upload key and its password, and has a private script outside this repository that signs builds; never ask for the password in chat.
 
-Version 2 (1.1) has been uploaded to Google Play, so raise `versionCode` before the next upload. See the release guide for the current status.
+Version 3 (1.1.1) has been uploaded to Google Play, so raise `versionCode` before the next upload. See the release guide for the current status.
 
 ## Testing on a phone
 
@@ -84,7 +84,7 @@ Version 2 (1.1) has been uploaded to Google Play, so raise `versionCode` before 
 Seen on a Pixel 11 Pro with the 1.0 release build, December 2026:
 
 1. **GPX export shares plain text**, not a `.gpx` file. The content is valid.
-2. **Google's account chooser opens straight after an account is deleted.** Choosing an account creates a new, empty one.
+2. **Google's account chooser opens straight after signing out or deleting an account.** After a deletion, choosing an account creates a new, empty one. The cause is `attemptAutoSignIn` in `AuthScreen`.
 3. **The offline tile count can be out of date.** It showed 0 while tiles were stored, which also disables the Clear button.
 
 Found by reading the code, not reproduced:
@@ -99,7 +99,9 @@ On the same phone and build: sign-in, all three online map layers, saving and de
 
 After the recording fixes, on the same phone: GPS stays requested during a recording with another app open and with the screen locked, and stops when the recording ends. The recording notification, pausing, resuming, discarding and saving online work. A track saved offline survives an app restart and syncs once.
 
-The Google Play copy of version 1 (1.0), from internal testing: it installs from Play Store on the same phone, and the owner confirmed that Google sign-in works. Nothing else has been checked on that copy.
+The Google Play copy of version 2 (1.1), on the same phone: updating from 1.0 keeps the sign-in. Without an account, a waypoint and a track save, survive a restart, and move to the account after signing in.
+
+The Google Play copy of version 1 (1.0), from internal testing: it installs from Play Store on the same phone, and the owner confirmed that Google sign-in works. 
 
 **Not tested:** recording while actually moving, deleting an account that has saved tracks, and any other phone or Android version.
 
