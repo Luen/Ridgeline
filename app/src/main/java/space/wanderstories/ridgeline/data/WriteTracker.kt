@@ -4,8 +4,11 @@ import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Whether a write reached the server, or is stored on this device waiting for a connection. */
-enum class SyncState { SYNCED, QUEUED }
+/**
+ * Whether a write reached the server, is stored on this device waiting for a connection, or belongs
+ * only on this device because there is no account.
+ */
+enum class SyncState { SYNCED, QUEUED, LOCAL }
 
 /**
  * Waits briefly for the server to confirm a Firestore write.

@@ -171,7 +171,8 @@ fun LogbookScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Expedition Logbook", style = MaterialTheme.typography.headlineMedium)
                         Text(
-                            text = "Offline-cached & cloud-synced field records",
+                            text = if (viewModel.isLocalOnly) "Saved only on this phone"
+                            else "Offline-cached & cloud-synced field records",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

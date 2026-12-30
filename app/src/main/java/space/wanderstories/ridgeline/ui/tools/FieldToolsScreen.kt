@@ -1,9 +1,13 @@
 package space.wanderstories.ridgeline.ui.tools
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +65,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import space.wanderstories.ridgeline.BuildConfig
 import space.wanderstories.ridgeline.R
 import space.wanderstories.ridgeline.data.TerrainFactor
 import space.wanderstories.ridgeline.data.UiState
@@ -80,6 +85,7 @@ import kotlin.math.roundToInt
 fun FieldToolsScreen(
     viewModel: RidgelineViewModel,
     onOpenMapTab: () -> Unit,
+    onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     modifier: Modifier = Modifier
@@ -95,6 +101,7 @@ fun FieldToolsScreen(
     val isDeletingAccount by viewModel.isDeletingAccount.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
     val privacyPolicyUrl = stringResource(R.string.privacy_policy_url)
+    val newIssueUrl = stringResource(R.string.feedback_github_url)
 
     var showProjectDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
@@ -120,7 +127,11 @@ fun FieldToolsScreen(
         GeoMath.estimateHikingMinutes(d, g, l, selectedTerrain)
     }
 
-    val userEmail = Firebase.auth.currentUser?.email ?: "Signed in with Google"
+    val accountTitle = stringResource(
+        if (viewModel.isLocalOnly) R.string.local_logbook_title else R.string.account_title
+    )
+    val accountDetail = if (viewModel.isLocalOnly) stringResource(R.string.local_logbook_body)
+    else Firebase.auth.currentUser?.email ?: "Signed in with Google"
 
     Column(
         modifier = modifier
@@ -485,16 +496,21 @@ fun FieldToolsScreen(
                                 modifier = Modifier.size(32.dp)
                             )
                             Column {
-                                Text("Cloud Sync Account", style = MaterialTheme.typography.titleSmall)
+                                Text(accountTitle, style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    userEmail,
+                                    accountDetail,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
 
-                        Button(
+                        if (viewModel.isLocalOnly) Button(
+                            onClick = onSignIn,
+                            modifier = Modifier.testTag("sign_in_button")
+                        ) {
+                            Text(stringResource(R.string.action_sign_in))
+                        } else Button(
                             onClick = onSignOut,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -516,7 +532,7 @@ fun FieldToolsScreen(
                         TextButton(onClick = { uriHandler.openUri(privacyPolicyUrl) }) {
                             Text(stringResource(R.string.privacy_policy))
                         }
-                        TextButton(
+                        if (!viewModel.isLocalOnly) TextButton(
                             onClick = { showDeleteAccountDialog = true },
                             enabled = !isDeletingAccount,
                             colors = ButtonDefaults.textButtonColors(
@@ -532,6 +548,41 @@ fun FieldToolsScreen(
                             )
                         }
                     }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    Column {
+                        Text(
+                            stringResource(R.string.feedback_title),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            stringResource(R.string.feedback_detail),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(
+                                onClick = { sendFeedbackEmail(context) },
+                                modifier = Modifier.testTag("feedback_email_button")
+                            ) { Text(stringResource(R.string.feedback_email)) }
+                            TextButton(
+                                onClick = { uriHandler.openUri(newIssueUrl) },
+                                modifier = Modifier.testTag("feedback_github_button")
+                            ) { Text(stringResource(R.string.feedback_github)) }
+                        }
+                    }
+
+                    Text(
+                        stringResource(
+                            R.string.app_version,
+                            BuildConfig.VERSION_NAME,
+                            BuildConfig.VERSION_CODE
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag("app_version")
+                    )
                 }
             }
 
@@ -581,6 +632,34 @@ fun FieldToolsScreen(
                 onOpenMapTab()
             }
         )
+    }
+}
+
+/** Opens a draft in the user's email app. The app and Android versions are visible and can be removed. */
+private fun sendFeedbackEmail(context: Context) {
+    val address = context.getString(R.string.feedback_email_address)
+    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(address))
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.feedback_email_subject))
+        putExtra(
+            Intent.EXTRA_TEXT,
+            context.getString(
+                R.string.feedback_email_body,
+                BuildConfig.VERSION_NAME,
+                BuildConfig.VERSION_CODE,
+                Build.VERSION.RELEASE,
+                Build.MODEL
+            )
+        )
+    }
+    try {
+        context.startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(
+            context,
+            context.getString(R.string.feedback_no_email_app, address),
+            Toast.LENGTH_LONG
+        ).show()
     }
 }
 

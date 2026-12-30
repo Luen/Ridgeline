@@ -1,6 +1,6 @@
 # Releasing on Google Play
 
-**Status, 30 December 2026:** version 1 (1.0) is on the internal testing track only. It is not public, and Google has not reviewed it. The Play Console forms and the closed test are still to do.
+**Status, 30 December 2026:** version 3 (1.1.1) is on the internal testing track only. It is not public, and Google has not reviewed it. The setup forms and store listing are filled in, and the closed test uses the Alpha track.
 
 ## Before the first release
 
@@ -10,15 +10,15 @@
   keytool -genkeypair -v -keystore ~/ridgeline-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
   ```
 - [x] Add the upload key's SHA-1 and SHA-256 to Firebase. After the first upload, also add the fingerprints of **every Play app signing key** listed in Play Console. This app has three: classical, post-quantum and previous. Without the right one, Google sign-in fails in copies installed from Google Play.
-- [ ] Make this repository public, or host `PRIVACY.md` elsewhere and update `privacy_policy_url` in `strings.xml`. The in-app link returns a 404 error until then.
-- [ ] Check that the publisher named in `PRIVACY.md` matches your Play developer name.
-- [ ] Set a public developer contact email in Play Console. The privacy policy sends deletion requests there.
+- [x] Make this repository public, or host `PRIVACY.md` elsewhere and update `privacy_policy_url` in `strings.xml`. The in-app link returns a 404 error until then.
+- [x] Check that the publisher named in `PRIVACY.md` matches your Play developer name.
+- [x] Set a public developer contact email in Play Console. The privacy policy sends deletion requests there.
 - [ ] Finish Android developer verification and register the package name.
 - [ ] If this is a personal developer account created after 13 November 2023, run a closed test with at least 12 testers for 14 days in a row.
 
 ## Build the bundle
 
-Increase `versionCode` in `app/build.gradle.kts` for every upload, because Google Play rejects a number it has already received. The next upload needs at least 2. Then:
+Increase `versionCode` in `app/build.gradle.kts` for every upload, because Google Play rejects a number it has already received. The next upload needs at least 4. Then:
 
 ```bash
 export KEYSTORE_PATH="$HOME/ridgeline-upload.jks"
@@ -62,13 +62,13 @@ Until Google reviews the app, testers see the name `space.wanderstories.ridgelin
 > • Plan routes and estimate walking time by terrain
 > • Coordinates in decimal degrees, DMS, UTM and MGRS
 > • Import and export GPX
-> • Waypoints and tracks sync to your account
+> • Use it without an account, or sign in with Google to sync waypoints and tracks
 >
-> A Google account is required. Ridgeline is free and open source, with no ads.
+> Ridgeline is free and open source, with no ads.
 >
 > Ridgeline is an aid, not a safety device. Always carry a paper map and compass.
 
-**Graphics:** `icon-512.png` and `feature-graphic-1024x500.png` are in this folder. You also need at least two phone screenshots showing the app in use.
+**Graphics:** `icon-512.png`, `feature-graphic-1024x500.png` and four phone screenshots are in this folder. The screenshots use a sample route at Cradle Mountain, so they show no real user location. Leave out the waypoint list, which shows the distance from the phone.
 
 ## Play Console forms
 
@@ -76,18 +76,21 @@ Until Google reviews the app, testers see the name `space.wanderstories.ridgelin
 
 **Account deletion URL:** `https://github.com/Luen/Ridgeline/blob/main/PRIVACY.md#delete-your-account`
 
-**App access:** the whole app is behind Google sign-in, so give reviewers a test Google account and check it works without a verification prompt.
+**App access:** reviewers can tap **Continue without an account** and use everything except sync and account deletion. The form also has a required tick box saying the details give access to **all** features, which is only true if you also supply a test Google account.
 
-**Data safety** (suggested answers; check them against the current form):
+**Data safety** (as saved on 30 December 2026):
 
 | Data type | Collected | Shared | Purpose |
 |---|---|---|---|
-| Name, email address, user IDs | Yes, required | No | Account management, app functionality |
-| Photos (profile photo link only) | Check the form's current definition | No | Account management |
-| Precise location | Yes, when saved in a waypoint or track | No | App functionality |
+| Name, email address, user IDs | Yes, optional (only if the user signs in) | No | Account management, app functionality |
+| Approximate location (map tile requests reveal the viewed area and IP address) | Yes, required | Yes, with the map providers | App functionality |
+| Fitness info (recorded hiking tracks) | Yes, optional | No | App functionality |
+| Precise location | Yes, optional (only when a signed-in user saves a waypoint or track) | No | App functionality |
 | Other user-generated content (names and notes) | Yes, optional | No | App functionality |
 
-Data is encrypted in transit, and users can ask for it to be deleted. Consider whether map tile requests, which reveal the viewed area and IP address, count as approximate location shared with the tile provider.
+Data is encrypted in transit, and users can ask for it to be deleted. The profile photo link is not declared as a photo.
+
+**Health apps:** Activity and fitness. **Category:** Maps & navigation.
 
 **Precise location declaration:** from 27 January 2027, apps that target API 37 must justify `ACCESS_FINE_LOCATION` ([Google's notice](https://support.google.com/googleplay/android-developer/answer/16909972)). Suggested reason:
 
@@ -97,4 +100,4 @@ Data is encrypted in transit, and users can ask for it to be deleted. Consider w
 
 > The user taps Record Track to record their hike. The service keeps GPS running while the screen is off or another app is open, so the track has no gaps. A notification shows throughout, and the service stops when the user saves or discards the track. If it were interrupted, part of the hike would be missing.
 
-**Ads:** none. **Content rating** and **target audience:** answer the questionnaires for your account.
+**Ads:** none. **Content rating** and **target audience:** 18 and over. The content rating came out as the lowest age rating in every region, with "Shares location". **Trader status:** does not apply to this app.

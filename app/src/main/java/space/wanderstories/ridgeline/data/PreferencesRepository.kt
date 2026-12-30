@@ -35,6 +35,7 @@ class PreferencesRepository(private val context: Context) {
         val SHOW_GRID = booleanPreferencesKey("show_grid_overlay")
         val SHOW_RANGE_RINGS = booleanPreferencesKey("show_range_rings")
         val SEA_LEVEL_HPA = doublePreferencesKey("sea_level_hpa")
+        val USE_WITHOUT_ACCOUNT = booleanPreferencesKey("use_without_account")
     }
 
     val settingsFlow: Flow<AppSettings> = context.applicationContext.ridgelineDataStore.data.map { prefs ->
@@ -47,6 +48,14 @@ class PreferencesRepository(private val context: Context) {
             showRangeRings = prefs[Keys.SHOW_RANGE_RINGS] ?: true,
             seaLevelPressureHpa = prefs[Keys.SEA_LEVEL_HPA] ?: 1013.25
         )
+    }
+
+    /** Whether the user chose to use the app without signing in. */
+    val useWithoutAccountFlow: Flow<Boolean> = context.applicationContext.ridgelineDataStore.data
+        .map { it[Keys.USE_WITHOUT_ACCOUNT] ?: false }
+
+    suspend fun setUseWithoutAccount(enabled: Boolean) {
+        context.applicationContext.ridgelineDataStore.edit { it[Keys.USE_WITHOUT_ACCOUNT] = enabled }
     }
 
     suspend fun setUseMetricUnits(enabled: Boolean) {

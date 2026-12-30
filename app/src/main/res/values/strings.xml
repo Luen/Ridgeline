@@ -3,6 +3,12 @@
     <string name="auth_tagline">Off-Track Backcountry Navigation</string>
     <string name="auth_subtitle">Topographic maps, true-north compass bearing lock, GPS breadcrumb recording, and offline-ready cloud sync.</string>
     <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_use_without_account">Continue without an account</string>
+    <string name="auth_storage_note">Sign in to sync waypoints and tracks to your account, even if you save them offline. Without an account, they stay only on this phone. You can sign in later.</string>
+    <string name="account_title">Cloud Sync Account</string>
+    <string name="local_logbook_title">No account</string>
+    <string name="local_logbook_body">Waypoints and tracks are saved only on this phone, and uninstalling the app deletes them. Sign in to move them to your account.</string>
+    <string name="action_sign_in">Sign In</string>
     <string name="auth_feature_topo">Offline-Cached Topo Maps &amp; Contour Grid</string>
     <string name="auth_feature_compass">True-North Compass, WMM Declination &amp; Clinometer</string>
     <string name="auth_feature_sync">Cloud-Synced Waypoints &amp; Breadcrumb Tracks</string>
@@ -38,6 +44,16 @@
 
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_policy_url" translatable="false">https://github.com/Luen/Ridgeline/blob/main/PRIVACY.md</string>
+    <string name="feedback_title">Bugs and ideas</string>
+    <string name="feedback_detail">Report a problem or suggest a feature. GitHub issues are public, so leave out your location and personal details.</string>
+    <string name="feedback_email">Email us</string>
+    <string name="feedback_github">Open a GitHub issue</string>
+    <string name="feedback_github_url" translatable="false">https://github.com/Luen/Ridgeline/issues/new</string>
+    <string name="feedback_email_address" translatable="false">ridgeline@luenwarneke.com</string>
+    <string name="feedback_email_subject">Ridgeline feedback</string>
+    <string name="feedback_email_body">\n\n---\nRidgeline %1$s (%2$d), Android %3$s, %4$s</string>
+    <string name="feedback_no_email_app">No email app found. Write to %1$s</string>
+    <string name="app_version">Version %1$s (%2$d)</string>
     <string name="delete_account">Delete account</string>
     <string name="delete_account_in_progress">Deleting…</string>
     <string name="delete_account_title">Delete your account?</string>

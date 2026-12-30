@@ -201,6 +201,7 @@ fun DropWaypointDialog(
 fun SaveTrackDialog(
     recording: RecordingSessionState,
     useMetric: Boolean,
+    isLocalOnly: Boolean,
     onDismiss: () -> Unit,
     onDiscard: () -> Unit,
     onSave: (name: String, notes: String) -> Unit
@@ -265,7 +266,7 @@ fun SaveTrackDialog(
                 onClick = { onSave(name.trim().ifBlank { "Backcountry Track" }, notes.trim()) },
                 modifier = Modifier.testTag("save_track_confirm_button")
             ) {
-                Text("Save & Sync")
+                Text(if (isLocalOnly) "Save" else "Save & Sync")
             }
         },
         dismissButton = {
