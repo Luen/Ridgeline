@@ -1,6 +1,6 @@
 # Releasing on Google Play
 
-**Status, 30 December 2026:** version 3 (1.1.1) is on the internal testing track only. It is not public, and Google has not reviewed it. The store listing screenshots and the closed test are still to do.
+**Status, 30 December 2026:** version 3 (1.1.1) is on the internal testing track only. It is not public, and Google has not reviewed it. The setup forms and store listing are filled in, and the closed test uses the Alpha track.
 
 ## Before the first release
 
@@ -68,7 +68,7 @@ Until Google reviews the app, testers see the name `space.wanderstories.ridgelin
 >
 > Ridgeline is an aid, not a safety device. Always carry a paper map and compass.
 
-**Graphics:** `icon-512.png` and `feature-graphic-1024x500.png` are in this folder. You also need at least two phone screenshots showing the app in use.
+**Graphics:** `icon-512.png`, `feature-graphic-1024x500.png` and four phone screenshots are in this folder. The screenshots use a sample route at Cradle Mountain, so they show no real user location. Leave out the waypoint list, which shows the distance from the phone.
 
 ## Play Console forms
 

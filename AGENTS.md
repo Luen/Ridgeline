@@ -99,6 +99,8 @@ On the same phone and build: sign-in, all three online map layers, saving and de
 
 After the recording fixes, on the same phone: GPS stays requested during a recording with another app open and with the screen locked, and stops when the recording ends. The recording notification, pausing, resuming, discarding and saving online work. A track saved offline survives an app restart and syncs once.
 
+The Google Play copy of version 3 (1.1.1), on the same phone: GPX import, the version line, the feedback email draft and the GitHub issue link work.
+
 The Google Play copy of version 2 (1.1), on the same phone: updating from 1.0 keeps the sign-in. Without an account, a waypoint and a track save, survive a restart, and move to the account after signing in.
 
 The Google Play copy of version 1 (1.0), from internal testing: it installs from Play Store on the same phone, and the owner confirmed that Google sign-in works. 
