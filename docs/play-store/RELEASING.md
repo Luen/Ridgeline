@@ -1,13 +1,15 @@
 # Releasing on Google Play
 
+**Status, 30 December 2026:** version 1 (1.0) is on the internal testing track only. It is not public, and Google has not reviewed it. The Play Console forms and the closed test are still to do.
+
 ## Before the first release
 
-- [ ] Add `space.wanderstories.ridgeline` as an Android app in the existing Firebase project, and put the new `google-services.json` in `app/`.
-- [ ] Create an upload key, and back it up somewhere safe:
+- [x] Add `space.wanderstories.ridgeline` as an Android app in the existing Firebase project, and put the new `google-services.json` in `app/`.
+- [x] Create an upload key, and back it up somewhere safe:
   ```bash
   keytool -genkeypair -v -keystore ~/ridgeline-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
   ```
-- [ ] Add the upload key's SHA-1 and SHA-256 to Firebase. After the first upload, also add the **Play app signing key's** fingerprints from Play Console. Without them, Google sign-in fails in copies installed from Google Play.
+- [x] Add the upload key's SHA-1 and SHA-256 to Firebase. After the first upload, also add the fingerprints of **every Play app signing key** listed in Play Console. This app has three: classical, post-quantum and previous. Without the right one, Google sign-in fails in copies installed from Google Play.
 - [ ] Make this repository public, or host `PRIVACY.md` elsewhere and update `privacy_policy_url` in `strings.xml`. The in-app link returns a 404 error until then.
 - [ ] Check that the publisher named in `PRIVACY.md` matches your Play developer name.
 - [ ] Set a public developer contact email in Play Console. The privacy policy sends deletion requests there.
@@ -16,7 +18,7 @@
 
 ## Build the bundle
 
-Increase `versionCode` in `app/build.gradle.kts` for every upload, then:
+Increase `versionCode` in `app/build.gradle.kts` for every upload, because Google Play rejects a number it has already received. The next upload needs at least 2. Then:
 
 ```bash
 export KEYSTORE_PATH="$HOME/ridgeline-upload.jks"
@@ -28,6 +30,19 @@ export KEY_PASSWORD="$STORE_PASSWORD"
 The bundle is written to `app/build/outputs/bundle/release/app-release.aab`. If `KEYSTORE_PATH` is not set, it is unsigned and Google Play will reject it. Set `KEY_ALIAS` if your alias is not `upload`.
 
 Before uploading, install the release build on a phone and test sign-in, saving a waypoint, recording a track with the screen off, restarting the app, and deleting a test account.
+
+Google Play may warn that the bundle has no native debug symbols. That does not block a release.
+
+## Install from the internal test
+
+1. The tester's Google account must be on the email list selected under **Internal testing > Testers** in Play Console.
+2. Open the tester link, also on that page, and accept the invite with that account.
+3. On the phone, uninstall any copy that did not come from Google Play. It is signed with a different key, so the Play version cannot install over it. Check the Logbook for unsynced tracks first, because uninstalling deletes them.
+4. Install from Play Store, using the same Google account.
+
+If Play Store says "Item not found", check which account it is using. On a phone with several accounts, it may not be the one that accepted the invite.
+
+Until Google reviews the app, testers see the name `space.wanderstories.ridgeline (unreviewed)`.
 
 ## Store listing
 

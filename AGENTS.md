@@ -54,11 +54,14 @@ You need JDK 21, the Android SDK for API 37, and `app/google-services.json`. The
 
 **Release builds** shrink code with R8, so test them separately from debug builds. Firestore fills the model classes by reflection, so check that waypoints and tracks still load.
 
-Without `KEYSTORE_PATH`, `assembleRelease` and `bundleRelease` succeed but produce **unsigned** files. Signing variables must be set in the same terminal session that runs Gradle. The owner holds the upload key and its password; never ask for the password in chat.
+Without `KEYSTORE_PATH`, `assembleRelease` and `bundleRelease` succeed but produce **unsigned** files. Signing variables must be set in the same terminal session that runs Gradle. The owner holds the upload key and its password, and has a private script outside this repository that signs builds; never ask for the password in chat.
+
+Version 1 (1.0) has been uploaded to Google Play, so raise `versionCode` before the next upload. See the release guide for the current status.
 
 ## Testing on a phone
 
-- Everything except the sign-in screen needs a Google account, and the signing key's fingerprints must be in Firebase.
+- Everything except the sign-in screen needs a Google account, and the signing key's fingerprints must be in Firebase. The debug, upload and Google Play signing keys were all added by December 2026.
+- A copy from Google Play and one you build are signed with different keys, so neither installs over the other. Uninstalling deletes unsynced tracks, so check the Logbook and ask the owner first.
 - The owner may be using the phone. Before **every** tap, check that Ridgeline is in front:
 
   ```bash
@@ -92,6 +95,8 @@ Found by reading the code, not reproduced:
 On the same phone and build: sign-in, all three online map layers, saving and deleting waypoints, offline USGS maps, recording (start, pause, resume, save), GPX import, the exported GPX content, and account deletion.
 
 After the recording fixes, on the same phone: GPS stays requested during a recording with another app open and with the screen locked, and stops when the recording ends. The recording notification, pausing, resuming, discarding and saving online work. A track saved offline survives an app restart and syncs once.
+
+The Google Play copy of version 1 (1.0), from internal testing: it installs from Play Store on the same phone, and the owner confirmed that Google sign-in works. Nothing else has been checked on that copy.
 
 **Not tested:** recording while actually moving, deleting an account that has saved tracks, and any other phone or Android version.
 
