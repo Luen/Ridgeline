@@ -23,7 +23,7 @@ import kotlinx.coroutines.tasks.await
 class NavigationRepository(
     private val db: FirebaseFirestore,
     private val auth: FirebaseAuth = Firebase.auth
-) {
+) : LogbookRepository {
     constructor(context: Context) : this(
         FirebaseFirestore.getInstance(
             context.applicationContext.getString(R.string.firestore_database_id)
@@ -37,7 +37,7 @@ class NavigationRepository(
             ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
     }
 
-    fun observeWaypoints(userId: String): Flow<List<Waypoint>> = flow {
+    override fun observeWaypoints(userId: String): Flow<List<Waypoint>> = flow {
         require(userId.isNotBlank()) { "userId must not be blank" }
         val path = "users/$userId/waypoints"
         emitAll(
@@ -63,7 +63,7 @@ class NavigationRepository(
         )
     }
 
-    fun observeTracks(userId: String): Flow<List<RecordedTrack>> = flow {
+    override fun observeTracks(userId: String): Flow<List<RecordedTrack>> = flow {
         require(userId.isNotBlank()) { "userId must not be blank" }
         val path = "users/$userId/tracks"
         emitAll(
@@ -89,7 +89,7 @@ class NavigationRepository(
         )
     }
 
-    suspend fun addWaypoint(
+    override suspend fun addWaypoint(
         name: String,
         category: WaypointCategory,
         latitude: Double,
@@ -131,7 +131,7 @@ class NavigationRepository(
         }
     }
 
-    suspend fun updateWaypoint(
+    override suspend fun updateWaypoint(
         waypointId: String,
         name: String,
         category: WaypointCategory,
@@ -176,7 +176,7 @@ class NavigationRepository(
         }
     }
 
-    suspend fun deleteWaypoint(waypointId: String): Result<SyncState> {
+    override suspend fun deleteWaypoint(waypointId: String): Result<SyncState> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/waypoints/$waypointId"
         return try {
             val uid = requireUserId()
@@ -195,7 +195,7 @@ class NavigationRepository(
         }
     }
 
-    suspend fun saveRecordedTrack(
+    override suspend fun saveRecordedTrack(
         name: String,
         notes: String,
         distanceMeters: Double,
@@ -242,7 +242,7 @@ class NavigationRepository(
         }
     }
 
-    suspend fun updateTrackMetadata(
+    override suspend fun updateTrackMetadata(
         trackId: String,
         name: String,
         notes: String
@@ -276,7 +276,7 @@ class NavigationRepository(
         }
     }
 
-    suspend fun deleteTrack(trackId: String): Result<SyncState> {
+    override suspend fun deleteTrack(trackId: String): Result<SyncState> {
         var docPath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/tracks/$trackId"
         return try {
             val uid = requireUserId()
@@ -295,13 +295,68 @@ class NavigationRepository(
         }
     }
 
+    /** Copies a waypoint saved without an account, keeping its ID and date so a retry is harmless. */
+    suspend fun importWaypoint(waypoint: Waypoint): Result<SyncState> =
+        importDocument("waypoints", waypoint.id) { uid ->
+            mapOf(
+                "userId" to uid,
+                "name" to waypoint.name,
+                "category" to waypoint.category,
+                "latitude" to waypoint.latitude,
+                "longitude" to waypoint.longitude,
+                "elevationMeters" to waypoint.elevationMeters,
+                "notes" to waypoint.notes,
+                "createdAt" to waypoint.createdAt,
+                "updatedAt" to waypoint.updatedAt
+            )
+        }
+
+    /** Copies a track saved without an account, keeping its ID and date so a retry is harmless. */
+    suspend fun importTrack(track: RecordedTrack): Result<SyncState> =
+        importDocument("tracks", track.id) { uid ->
+            mapOf(
+                "userId" to uid,
+                "name" to track.name,
+                "notes" to track.notes,
+                "distanceMeters" to track.distanceMeters,
+                "elevationGainMeters" to track.elevationGainMeters,
+                "elevationLossMeters" to track.elevationLossMeters,
+                "minElevationMeters" to track.minElevationMeters,
+                "maxElevationMeters" to track.maxElevationMeters,
+                "durationMillis" to track.durationMillis,
+                "points" to track.points,
+                "createdAt" to track.createdAt,
+                "updatedAt" to track.updatedAt
+            )
+        }
+
+    private suspend fun importDocument(
+        collection: String,
+        id: String,
+        payload: (uid: String) -> Map<String, Any?>
+    ): Result<SyncState> {
+        val path = "users/-/$collection"
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("users").document(uid).collection(collection).document(id)
+            Result.success(
+                writes.await(docRef.set(payload(uid))) { handleFirestoreError(it, OperationType.CREATE, path) }
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            Result.failure(e)
+        }
+    }
+
     /**
      * Permanently deletes every waypoint and track, then the account itself.
      *
      * The account goes last so that a failure part-way leaves the user signed in and able to retry.
      * Firebase requires a recent sign-in, so reauthenticate before calling this.
      */
-    suspend fun deleteAccount(): Result<Unit> {
+    override suspend fun deleteAccount(): Result<Unit> {
         return try {
             val uid = requireUserId()
             deleteAllDocuments(uid, "waypoints")

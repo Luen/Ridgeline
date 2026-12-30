@@ -3,6 +3,12 @@
     <string name="auth_tagline">Off-Track Backcountry Navigation</string>
     <string name="auth_subtitle">Topographic maps, true-north compass bearing lock, GPS breadcrumb recording, and offline-ready cloud sync.</string>
     <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_use_without_account">Continue without an account</string>
+    <string name="auth_storage_note">Sign in to sync waypoints and tracks to your account, even if you save them offline. Without an account, they stay only on this phone. You can sign in later.</string>
+    <string name="account_title">Cloud Sync Account</string>
+    <string name="local_logbook_title">No account</string>
+    <string name="local_logbook_body">Waypoints and tracks are saved only on this phone, and uninstalling the app deletes them. Sign in to move them to your account.</string>
+    <string name="action_sign_in">Sign In</string>
     <string name="auth_feature_topo">Offline-Cached Topo Maps &amp; Contour Grid</string>
     <string name="auth_feature_compass">True-North Compass, WMM Declination &amp; Clinometer</string>
     <string name="auth_feature_sync">Cloud-Synced Waypoints &amp; Breadcrumb Tracks</string>

@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -59,6 +61,7 @@ import space.wanderstories.ridgeline.auth.AuthScreen
 import space.wanderstories.ridgeline.auth.findActivity
 import space.wanderstories.ridgeline.auth.reauthenticateWithGoogle
 import space.wanderstories.ridgeline.auth.signOutFromGoogle
+import space.wanderstories.ridgeline.data.LocalLogbookRepository
 import space.wanderstories.ridgeline.data.NavigationRepository
 import space.wanderstories.ridgeline.data.PreferencesRepository
 import space.wanderstories.ridgeline.domain.TopoTileManager
@@ -92,6 +95,10 @@ fun RidgelineApp() {
     val preferences = remember(context) { PreferencesRepository(context) }
     val settings by preferences.settingsFlow.collectAsStateWithLifecycle(initialValue = space.wanderstories.ridgeline.data.AppSettings())
 
+    val scope = rememberCoroutineScope()
+    val useWithoutAccount: Boolean? by preferences.useWithoutAccountFlow
+        .collectAsStateWithLifecycle(initialValue = null)
+
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
     DisposableEffect(Unit) {
         val listener = FirebaseAuth.AuthStateListener { auth ->
@@ -103,45 +110,71 @@ fun RidgelineApp() {
 
     RidgelineTheme(darkTheme = settings.darkTheme) {
         val user = currentUser
-        if (user == null) {
-            AuthScreen(
-                onAuthSuccess = { currentUser = Firebase.auth.currentUser }
-            )
-        } else {
-            key(user.uid) {
-                AuthenticatedNavigationShell(
-                    currentUserId = user.uid,
-                    preferences = preferences
+        LaunchedEffect(user?.uid) {
+            // So that signing out later shows the sign-in screen again.
+            if (user != null) preferences.setUseWithoutAccount(false)
+        }
+        when {
+            user != null -> key(user.uid) {
+                NavigationShell(
+                    accountId = user.uid,
+                    preferences = preferences,
+                    onSignIn = {}
                 )
             }
+            useWithoutAccount == true -> key(LOCAL_USER_ID) {
+                NavigationShell(
+                    accountId = null,
+                    preferences = preferences,
+                    onSignIn = { scope.launch { preferences.setUseWithoutAccount(false) } }
+                )
+            }
+            useWithoutAccount == false -> AuthScreen(
+                onAuthSuccess = { currentUser = Firebase.auth.currentUser },
+                onUseWithoutAccount = { scope.launch { preferences.setUseWithoutAccount(true) } }
+            )
+            // Still reading the saved choice. Showing the sign-in screen now would make it flash.
+            else -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
         }
     }
 }
 
+private const val LOCAL_USER_ID = "local"
+
+/** @param accountId the signed-in user, or null to keep everything on this phone. */
 @Composable
-private fun AuthenticatedNavigationShell(
-    currentUserId: String,
-    preferences: PreferencesRepository
+private fun NavigationShell(
+    accountId: String?,
+    preferences: PreferencesRepository,
+    onSignIn: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val viewModel: RidgelineViewModel = viewModel(
-        key = currentUserId,
+        key = accountId ?: LOCAL_USER_ID,
         factory = viewModelFactory {
             initializer {
                 val app = checkNotNull(this[APPLICATION_KEY]) {
                     "APPLICATION_KEY missing from CreationExtras"
                 }
-                val databaseId = app.getString(R.string.firestore_database_id)
-                val db = FirebaseFirestore.getInstance(databaseId)
+                val localLogbook = LocalLogbookRepository.get(app)
+                val accountLogbook = accountId?.let {
+                    NavigationRepository(
+                        FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+                    )
+                }
                 RidgelineViewModel(
-                    repository = NavigationRepository(db),
+                    repository = accountLogbook ?: localLogbook,
                     preferences = preferences,
                     tileManager = TopoTileManager(app),
                     sensorManager = BackcountrySensorManager(app),
-                    currentUserId = currentUserId,
+                    currentUserId = accountId ?: LOCAL_USER_ID,
+                    isLocalOnly = accountLogbook == null,
+                    moveLocalLogbookToAccount = {
+                        accountLogbook?.let { localLogbook.moveTo(it) } ?: 0
+                    },
                     startRecordingService = { isPaused -> RecordingService.start(app, isPaused) },
                     stopRecordingService = { RecordingService.stop(app) }
                 )
@@ -162,7 +195,7 @@ private fun AuthenticatedNavigationShell(
         viewModel.onLocationPermissionResult(granted)
     }
 
-    // Request foreground GPS permission once on entering the authenticated shell if not granted yet
+    // Request foreground GPS permission once on entering the shell if not granted yet
     LaunchedEffect(Unit) {
         if (!viewModel.hasLocationPermission.value) {
             locationPermissionLauncher.launch(
@@ -222,6 +255,15 @@ private fun AuthenticatedNavigationShell(
         }
     }
 
+    val handleSignIn: () -> Unit = {
+        if (recording.isRecording) {
+            viewModel.showBanner("Finish or discard your recording before signing in")
+        } else {
+            viewModel.onLeavingForSignIn()
+            onSignIn()
+        }
+    }
+
     val handleDeleteAccount: () -> Unit = {
         reauthenticateWithGoogle(
             context = context,
@@ -271,6 +313,7 @@ private fun AuthenticatedNavigationShell(
                             viewModel = viewModel,
                             onRequestLocation = requestLocation,
                             onOpenMapTab = { currentTabName = RidgelineTab.MAP.name },
+                            onSignIn = handleSignIn,
                             onSignOut = handleSignOut,
                             onDeleteAccount = handleDeleteAccount
                         )
@@ -314,6 +357,7 @@ private fun AuthenticatedNavigationShell(
                         viewModel = viewModel,
                         onRequestLocation = requestLocation,
                         onOpenMapTab = { currentTabName = RidgelineTab.MAP.name },
+                        onSignIn = handleSignIn,
                         onSignOut = handleSignOut,
                         onDeleteAccount = handleDeleteAccount
                     )
@@ -329,6 +373,7 @@ private fun TabContent(
     viewModel: RidgelineViewModel,
     onRequestLocation: () -> Unit,
     onOpenMapTab: () -> Unit,
+    onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit
 ) {
@@ -345,6 +390,7 @@ private fun TabContent(
         RidgelineTab.TOOLS -> FieldToolsScreen(
             viewModel = viewModel,
             onOpenMapTab = onOpenMapTab,
+            onSignIn = onSignIn,
             onSignOut = onSignOut,
             onDeleteAccount = onDeleteAccount
         )

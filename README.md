@@ -1,6 +1,6 @@
 # Ridgeline
 
-An Android app for off-track hiking: topographic maps, a true-north compass, GPS track recording, and waypoints that sync to your account.
+An Android app for off-track hiking: topographic maps, a true-north compass, GPS track recording, and waypoints. Use it without an account, or sign in to sync your waypoints and tracks.
 
 Built with Kotlin and Jetpack Compose, with Firebase for sign-in and sync.
 

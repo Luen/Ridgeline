@@ -736,6 +736,7 @@ fun TopoMapScreen(
         SaveTrackDialog(
             recording = recording,
             useMetric = settings.useMetricUnits,
+            isLocalOnly = viewModel.isLocalOnly,
             onDismiss = { showSaveTrackDialog = false },
             onDiscard = {
                 showSaveTrackDialog = false

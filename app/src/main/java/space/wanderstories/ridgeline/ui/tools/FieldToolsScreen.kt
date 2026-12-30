@@ -80,6 +80,7 @@ import kotlin.math.roundToInt
 fun FieldToolsScreen(
     viewModel: RidgelineViewModel,
     onOpenMapTab: () -> Unit,
+    onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
     modifier: Modifier = Modifier
@@ -120,7 +121,11 @@ fun FieldToolsScreen(
         GeoMath.estimateHikingMinutes(d, g, l, selectedTerrain)
     }
 
-    val userEmail = Firebase.auth.currentUser?.email ?: "Signed in with Google"
+    val accountTitle = stringResource(
+        if (viewModel.isLocalOnly) R.string.local_logbook_title else R.string.account_title
+    )
+    val accountDetail = if (viewModel.isLocalOnly) stringResource(R.string.local_logbook_body)
+    else Firebase.auth.currentUser?.email ?: "Signed in with Google"
 
     Column(
         modifier = modifier
@@ -485,16 +490,21 @@ fun FieldToolsScreen(
                                 modifier = Modifier.size(32.dp)
                             )
                             Column {
-                                Text("Cloud Sync Account", style = MaterialTheme.typography.titleSmall)
+                                Text(accountTitle, style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    userEmail,
+                                    accountDetail,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
 
-                        Button(
+                        if (viewModel.isLocalOnly) Button(
+                            onClick = onSignIn,
+                            modifier = Modifier.testTag("sign_in_button")
+                        ) {
+                            Text(stringResource(R.string.action_sign_in))
+                        } else Button(
                             onClick = onSignOut,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -516,7 +526,7 @@ fun FieldToolsScreen(
                         TextButton(onClick = { uriHandler.openUri(privacyPolicyUrl) }) {
                             Text(stringResource(R.string.privacy_policy))
                         }
-                        TextButton(
+                        if (!viewModel.isLocalOnly) TextButton(
                             onClick = { showDeleteAccountDialog = true },
                             enabled = !isDeletingAccount,
                             colors = ButtonDefaults.textButtonColors(

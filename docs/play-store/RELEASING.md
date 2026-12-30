@@ -10,7 +10,7 @@
   keytool -genkeypair -v -keystore ~/ridgeline-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
   ```
 - [x] Add the upload key's SHA-1 and SHA-256 to Firebase. After the first upload, also add the fingerprints of **every Play app signing key** listed in Play Console. This app has three: classical, post-quantum and previous. Without the right one, Google sign-in fails in copies installed from Google Play.
-- [ ] Make this repository public, or host `PRIVACY.md` elsewhere and update `privacy_policy_url` in `strings.xml`. The in-app link returns a 404 error until then.
+- [x] Make this repository public, or host `PRIVACY.md` elsewhere and update `privacy_policy_url` in `strings.xml`. The in-app link returns a 404 error until then.
 - [ ] Check that the publisher named in `PRIVACY.md` matches your Play developer name.
 - [ ] Set a public developer contact email in Play Console. The privacy policy sends deletion requests there.
 - [ ] Finish Android developer verification and register the package name.
@@ -62,9 +62,9 @@ Until Google reviews the app, testers see the name `space.wanderstories.ridgelin
 > • Plan routes and estimate walking time by terrain
 > • Coordinates in decimal degrees, DMS, UTM and MGRS
 > • Import and export GPX
-> • Waypoints and tracks sync to your account
+> • Use it without an account, or sign in with Google to sync waypoints and tracks
 >
-> A Google account is required. Ridgeline is free and open source, with no ads.
+> Ridgeline is free and open source, with no ads.
 >
 > Ridgeline is an aid, not a safety device. Always carry a paper map and compass.
 
@@ -76,15 +76,15 @@ Until Google reviews the app, testers see the name `space.wanderstories.ridgelin
 
 **Account deletion URL:** `https://github.com/Luen/Ridgeline/blob/main/PRIVACY.md#delete-your-account`
 
-**App access:** the whole app is behind Google sign-in, so give reviewers a test Google account and check it works without a verification prompt.
+**App access:** reviewers can tap **Continue without an account** and use everything except sync and account deletion. No test account is needed.
 
 **Data safety** (suggested answers; check them against the current form):
 
 | Data type | Collected | Shared | Purpose |
 |---|---|---|---|
-| Name, email address, user IDs | Yes, required | No | Account management, app functionality |
+| Name, email address, user IDs | Yes, optional (only if the user signs in) | No | Account management, app functionality |
 | Photos (profile photo link only) | Check the form's current definition | No | Account management |
-| Precise location | Yes, when saved in a waypoint or track | No | App functionality |
+| Precise location | Yes, optional (only when a signed-in user saves a waypoint or track) | No | App functionality |
 | Other user-generated content (names and notes) | Yes, optional | No | App functionality |
 
 Data is encrypted in transit, and users can ask for it to be deleted. Consider whether map tile requests, which reveal the viewed area and IP address, count as approximate location shared with the tile provider.

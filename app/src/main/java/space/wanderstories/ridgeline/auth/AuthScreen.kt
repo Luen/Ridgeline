@@ -31,6 +31,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +61,8 @@ import space.wanderstories.ridgeline.ui.theme.TelemetrySmallStyle
 
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onUseWithoutAccount: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -268,8 +270,23 @@ fun AuthScreen(
                     }
                 }
 
+                OutlinedButton(
+                    onClick = onUseWithoutAccount,
+                    enabled = !isLoading,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .testTag("use_without_account_button")
+                ) {
+                    Text(
+                        text = stringResource(R.string.auth_use_without_account),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+
                 Text(
-                    text = "Offline-capable backcountry storage: waypoints and GPS tracks cache locally and sync securely to your account once back in signal.",
+                    text = stringResource(R.string.auth_storage_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

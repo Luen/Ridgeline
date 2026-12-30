@@ -30,13 +30,16 @@ Source is in `app/src/main/java/space/wanderstories/ridgeline/`.
 | `ui/map`, `ui/compass`, `ui/logbook`, `ui/tools` | One folder per tab |
 | `auth/GoogleAuthHelper.kt` | Google sign-in, sign-out and reauthentication |
 | `data/NavigationRepository.kt` | All Firestore reads and writes, and account deletion |
+| `data/LocalLogbookRepository.kt` | Waypoints and tracks for people without an account, as one JSON file each in `filesDir/logbook` |
 | `data/Models.kt` | Data classes and map layers |
 | `recording/RecordingService.kt` | Keeps GPS running while recording off screen. It holds no track data; that is in the view model |
 | `domain/` | Coordinates and GPX export (`GeoMath`), GPX import (`GpxParser`), map tiles (`TopoTileManager`) |
 | `sensors/BackcountrySensorManager.kt` | GPS, compass and barometer |
 | `firestore.rules` | Database access rules |
 
-Data is stored at `users/{uid}/waypoints/{id}` and `users/{uid}/tracks/{id}`. The rules check the exact set of fields, so adding a field means changing the model, the repository and the rules together. The rules allow 500 points per track; the repository reduces longer tracks to 480.
+People can use the app without an account. Both repositories implement `LogbookRepository`. When someone signs in, `moveTo` copies their local items to the account with the same ID and date, and deletes each one from the phone only after the server confirms it.
+
+For signed-in users, data is stored at `users/{uid}/waypoints/{id}` and `users/{uid}/tracks/{id}`. The rules check the exact set of fields, so adding a field means changing the model, both repositories and the rules together. The rules allow 500 points per track; the repository reduces longer tracks to 480.
 
 ## Build and check
 
@@ -48,7 +51,7 @@ You need JDK 21, the Android SDK for API 37, and `app/google-services.json`. The
 ```
 
 - Unit tests run on API 36, pinned in `robolectric.properties`, because Robolectric did not support API 37 when this was set up.
-- Test coverage is thin: coordinates, offline writes and the recording service. Don't take passing tests as proof that a feature works.
+- Test coverage is thin: coordinates, offline writes, phone-only storage and the recording service. Don't take passing tests as proof that a feature works.
 - `firestore.test.js` tests the database rules, but the repository has no `package.json`. You need Node, `@firebase/rules-unit-testing` and the Firestore emulator on port 8085.
 - Run one Gradle build at a time. A clean build can take many minutes.
 
@@ -60,7 +63,7 @@ Version 1 (1.0) has been uploaded to Google Play, so raise `versionCode` before 
 
 ## Testing on a phone
 
-- Everything except the sign-in screen needs a Google account, and the signing key's fingerprints must be in Firebase. The debug, upload and Google Play signing keys were all added by December 2026.
+- **Continue without an account** opens everything except sync and account deletion. Those need a Google account, and the signing key's fingerprints must be in Firebase. The debug, upload and Google Play signing keys were all added by December 2026.
 - A copy from Google Play and one you build are signed with different keys, so neither installs over the other. Uninstalling deletes unsynced tracks, so check the Logbook and ask the owner first.
 - The owner may be using the phone. Before **every** tap, check that Ridgeline is in front:
 

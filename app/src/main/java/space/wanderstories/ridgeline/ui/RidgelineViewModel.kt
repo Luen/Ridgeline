@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import space.wanderstories.ridgeline.data.AppSettings
 import space.wanderstories.ridgeline.data.MapLayerType
-import space.wanderstories.ridgeline.data.NavigationRepository
+import space.wanderstories.ridgeline.data.LogbookRepository
 import space.wanderstories.ridgeline.data.PreferencesRepository
 import space.wanderstories.ridgeline.data.RecordedTrack
 import space.wanderstories.ridgeline.data.SyncState
@@ -76,11 +76,14 @@ data class NavigationOverlayState(
 )
 
 class RidgelineViewModel(
-    private val repository: NavigationRepository,
+    private val repository: LogbookRepository,
     private val preferences: PreferencesRepository,
     val tileManager: TopoTileManager,
     private val sensorManager: BackcountrySensorManager,
     val currentUserId: String,
+    /** True when there is no account, so everything stays on this phone. */
+    val isLocalOnly: Boolean,
+    private val moveLocalLogbookToAccount: suspend () -> Int,
     private val startRecordingService: (isPaused: Boolean) -> Unit,
     private val stopRecordingService: () -> Unit
 ) : ViewModel() {
@@ -154,6 +157,11 @@ class RidgelineViewModel(
         }
         refreshCacheStats()
 
+        viewModelScope.launch {
+            val moved = moveLocalLogbookToAccount()
+            if (moved > 0) showBanner("Moved $moved saved item${if (moved == 1) "" else "s"} from this phone to your account")
+        }
+
         // Keep barometer calibration synced with saved preference
         viewModelScope.launch {
             settings.collect { appSettings ->
@@ -184,9 +192,15 @@ class RidgelineViewModel(
     }
 
     /** The compass and barometer are only needed on screen. Location keeps running for recording. */
-    fun onScreenVisible() = sensorManager.startSensors()
+    fun onScreenVisible() {
+        sensorManager.startSensors()
+        sensorManager.startLocationUpdates()
+    }
 
     fun onScreenHidden() = sensorManager.stopSensors()
+
+    /** This view model outlives a switch to an account, so stop its GPS until it is shown again. */
+    fun onLeavingForSignIn() = sensorManager.stopAll()
 
     fun clearBanner() {
         _bannerMessage.value = null
@@ -628,8 +642,11 @@ class RidgelineViewModel(
             result.onSuccess { sync ->
                 endRecording()
                 showBanner(
-                    if (sync == SyncState.SYNCED) "Track saved & synced"
-                    else "Track saved on this phone. It will sync when you're online"
+                    when (sync) {
+                        SyncState.SYNCED -> "Track saved & synced"
+                        SyncState.QUEUED -> "Track saved on this phone. It will sync when you're online"
+                        SyncState.LOCAL -> "Track saved on this phone"
+                    }
                 )
             }.onFailure { err ->
                 _recording.update { it.copy(isSaving = false) }
