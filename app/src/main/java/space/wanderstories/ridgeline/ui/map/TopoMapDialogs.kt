@@ -294,6 +294,7 @@ fun MapLayersSheet(
     onToggleGrid: (Boolean) -> Unit,
     onToggleRings: (Boolean) -> Unit,
     onDownloadOfflineRegion: () -> Unit,
+    onStopOfflineDownload: () -> Unit,
     onClearOfflineCache: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -409,6 +410,13 @@ fun MapLayersSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    if (settings.mapLayer.allowsOfflineDownload && !cacheProgress.isDownloading) {
+                        Text(
+                            "Saves the area on screen, including closer zoom levels. Large areas are saved in less detail.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     if (cacheProgress.isDownloading) {
                         val frac = if (cacheProgress.totalTiles > 0) {
                             cacheProgress.completedTiles.toFloat() / cacheProgress.totalTiles.toFloat()
@@ -427,15 +435,19 @@ fun MapLayersSheet(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Button(
-                            onClick = onDownloadOfflineRegion,
-                            enabled = !cacheProgress.isDownloading && settings.mapLayer.allowsOfflineDownload,
+                            onClick = if (cacheProgress.isDownloading) onStopOfflineDownload else onDownloadOfflineRegion,
+                            enabled = cacheProgress.isDownloading || settings.mapLayer.allowsOfflineDownload,
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("download_offline_area_button")
                         ) {
-                            Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Cache Area")
+                            if (cacheProgress.isDownloading) {
+                                Text("Stop")
+                            } else {
+                                Icon(Icons.Rounded.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Cache Area")
+                            }
                         }
                         OutlinedButton(
                             onClick = onClearOfflineCache,

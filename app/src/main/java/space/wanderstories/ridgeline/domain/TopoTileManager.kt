@@ -13,8 +13,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.util.concurrent.TimeUnit
-import kotlin.math.floor
-import kotlin.math.pow
 
 data class TileKey(
     val layer: MapLayerType,
@@ -103,44 +101,20 @@ class TopoTileManager(context: Context) {
     }
 
     /**
-     * Pre-downloads surrounding topographic tiles across zoom levels [minZoom..maxZoom]
-     * around (centerLat, centerLon) so the region renders seamlessly offline.
+     * Downloads every tile in [plan], one at a time to go easy on the tile servers. Tiles already
+     * on the phone are not fetched again. Returns how many of them are now saved.
      */
     suspend fun cacheOfflineRegion(
-        layer: MapLayerType,
-        centerLat: Double,
-        centerLon: Double,
-        minZoom: Int = 11,
-        maxZoom: Int = 14,
+        plan: OfflineTilePlan,
         onProgress: (completed: Int, total: Int) -> Unit
-    ): Int {
-        if (!layer.allowsOfflineDownload) return 0
-        val keys = mutableListOf<TileKey>()
-        for (z in minZoom..maxZoom) {
-            val maxTile = (2.0.pow(z).toInt() - 1).coerceAtLeast(0)
-            val cx = floor(GeoMath.lonToTileX(centerLon, z.toDouble())).toInt()
-            val cy = floor(GeoMath.latToTileY(centerLat, z.toDouble())).toInt()
-            val radius = when (z) {
-                minZoom -> 1
-                maxZoom -> 2
-                else -> 2
-            }
-            for (dx in -radius..radius) {
-                for (dy in -radius..radius) {
-                    val tx = (cx + dx).coerceIn(0, maxTile)
-                    val ty = (cy + dy).coerceIn(0, maxTile)
-                    keys.add(TileKey(layer, z, tx, ty))
-                }
-            }
+    ): Int = withContext(Dispatchers.IO) {
+        var saved = 0
+        plan.keys.forEachIndexed { idx, key ->
+            // Check the file too: a tile can load but fail to save, such as when storage is full.
+            if (key.layer.allowsOfflineDownload && loadTile(key) != null && tileFile(key).exists()) saved++
+            onProgress(idx + 1, plan.keys.size)
         }
-        val distinct = keys.distinct()
-        var downloaded = 0
-        distinct.forEachIndexed { idx, key ->
-            val img = loadTile(key)
-            if (img != null) downloaded++
-            onProgress(idx + 1, distinct.size)
-        }
-        return downloaded
+        saved
     }
 
     suspend fun getCacheStats(): Pair<Int, Long> = withContext(Dispatchers.IO) {

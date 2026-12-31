@@ -33,7 +33,7 @@ Source is in `app/src/main/java/space/wanderstories/ridgeline/`.
 | `data/LocalLogbookRepository.kt` | Waypoints and tracks for people without an account, as one JSON file each in `filesDir/logbook` |
 | `data/Models.kt` | Data classes and map layers |
 | `recording/RecordingService.kt` | Keeps GPS running while recording off screen. It holds no track data; that is in the view model |
-| `domain/` | Coordinates and GPX export (`GeoMath`), GPX import (`GpxParser`), map tiles (`TopoTileManager`) |
+| `domain/` | Coordinates and GPX export (`GeoMath`), GPX import (`GpxParser`), map tiles (`TopoTileManager`), which tiles an offline download needs (`OfflineTilePlan`) |
 | `sensors/BackcountrySensorManager.kt` | GPS, compass and barometer |
 | `firestore.rules` | Database access rules |
 
@@ -105,6 +105,6 @@ The Google Play copy of version 2 (1.1), on the same phone: updating from 1.0 ke
 
 The Google Play copy of version 1 (1.0), from internal testing: it installs from Play Store on the same phone, and the owner confirmed that Google sign-in works. 
 
-**Not tested:** recording while actually moving, deleting an account that has saved tracks, and any other phone or Android version.
+**Not tested:** saving the area on screen at every zoom level (`OfflineTilePlan` has unit tests, but no phone test), stopping a map download, recording while actually moving, deleting an account that has saved tracks, and any other phone or Android version.
 
 Update this file when you fix a problem or test something new.

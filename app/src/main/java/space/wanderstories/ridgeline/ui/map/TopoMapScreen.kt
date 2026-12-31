@@ -58,8 +58,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import space.wanderstories.ridgeline.data.UiState
@@ -105,6 +107,7 @@ fun TopoMapScreen(
 
     val waypoints = (waypointsUi as? UiState.Success)?.data ?: emptyList()
 
+    var mapSize by remember { mutableStateOf(IntSize.Zero) }
     var showLayersSheet by remember { mutableStateOf(false) }
     var dropWaypointCoords by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var longPressedPoint by remember { mutableStateOf<Pair<Double, Double>?>(null) }
@@ -149,7 +152,9 @@ fun TopoMapScreen(
             onLongPressCoordinate = { lat, lon -> longPressedPoint = Pair(lat, lon) },
             onTapCoordinate = { lat, lon -> viewModel.addPlannedRoutePoint(lat, lon) },
             onWaypointTapped = { wp -> tappedWaypoint = wp },
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { mapSize = it }
         )
 
         // Top HUD stack (safe under status bar)
@@ -694,7 +699,8 @@ fun TopoMapScreen(
             onSelectLayer = { viewModel.setMapLayer(it) },
             onToggleGrid = { viewModel.setShowGridOverlay(it) },
             onToggleRings = { viewModel.setShowRangeRings(it) },
-            onDownloadOfflineRegion = { viewModel.cacheCurrentRegionOffline() },
+            onDownloadOfflineRegion = { viewModel.cacheCurrentRegionOffline(mapSize.width, mapSize.height) },
+            onStopOfflineDownload = { viewModel.stopOfflineDownload() },
             onClearOfflineCache = { viewModel.clearOfflineTileCache() },
             onDismiss = { showLayersSheet = false }
         )
