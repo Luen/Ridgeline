@@ -15,7 +15,9 @@ import space.wanderstories.ridgeline.data.Waypoint
 import space.wanderstories.ridgeline.data.WaypointCategory
 import space.wanderstories.ridgeline.domain.GeoMath
 import space.wanderstories.ridgeline.domain.GpxParser
+import space.wanderstories.ridgeline.domain.MAX_MAP_ZOOM
 import space.wanderstories.ridgeline.domain.TopoTileManager
+import space.wanderstories.ridgeline.domain.planOfflineTiles
 import space.wanderstories.ridgeline.sensors.BackcountrySensorManager
 import space.wanderstories.ridgeline.sensors.BarometerTelemetry
 import space.wanderstories.ridgeline.sensors.CompassTelemetry
@@ -825,7 +827,10 @@ class RidgelineViewModel(
     }
 
     // --- Offline Map Caching ---
-    fun cacheCurrentRegionOffline() {
+    private var offlineDownloadJob: Job? = null
+
+    /** Saves the area on screen, given the size of the map in pixels. */
+    fun cacheCurrentRegionOffline(viewWidthPx: Int, viewHeightPx: Int) {
         if (_cacheProgress.value.isDownloading) return
         val layer = settings.value.mapLayer
         if (layer == MapLayerType.OFFLINE_CONTOUR) {
@@ -837,21 +842,42 @@ class RidgelineViewModel(
             return
         }
         val overlay = _navOverlay.value
-        viewModelScope.launch {
-            _cacheProgress.update { it.copy(isDownloading = true, completedTiles = 0, totalTiles = 1) }
-            val count = tileManager.cacheOfflineRegion(
-                layer = layer,
-                centerLat = overlay.mapCenterLat,
-                centerLon = overlay.mapCenterLon,
-                minZoom = 11,
-                maxZoom = 14
-            ) { done, total ->
-                _cacheProgress.update { it.copy(completedTiles = done, totalTiles = total) }
-            }
-            _cacheProgress.update { it.copy(isDownloading = false) }
-            refreshCacheStats()
-            showBanner("Cached $count offline topo tiles for this area")
+        val plan = planOfflineTiles(
+            layer = layer,
+            centerLat = overlay.mapCenterLat,
+            centerLon = overlay.mapCenterLon,
+            viewZoom = overlay.mapZoom,
+            viewWidthPx = viewWidthPx,
+            viewHeightPx = viewHeightPx
+        )
+        _cacheProgress.update {
+            it.copy(isDownloading = true, completedTiles = 0, totalTiles = plan.keys.size)
         }
+        offlineDownloadJob = viewModelScope.launch {
+            try {
+                val count = tileManager.cacheOfflineRegion(plan) { done, total ->
+                    _cacheProgress.update { it.copy(completedTiles = done, totalTiles = total) }
+                }
+                showBanner(
+                    when {
+                        count < plan.keys.size ->
+                            "Saved $count of ${plan.keys.size} tiles. Check your connection and tap Cache Area again to get the rest."
+                        plan.maxZoom < MAX_MAP_ZOOM ->
+                            "Saved this area, except the closest zoom levels. Zoom in and cache again for more detail."
+                        else -> "Saved this area at every zoom level"
+                    }
+                )
+            } finally {
+                _cacheProgress.update { it.copy(isDownloading = false) }
+                refreshCacheStats()
+            }
+        }
+    }
+
+    fun stopOfflineDownload() {
+        val job = offlineDownloadJob?.takeIf { it.isActive } ?: return
+        job.cancel()
+        showBanner("Download stopped. Tiles saved so far are kept.")
     }
 
     fun clearOfflineTileCache() {
